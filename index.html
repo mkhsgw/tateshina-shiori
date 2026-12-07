@@ -359,6 +359,24 @@ ul.plain li span{min-width:0;flex:1}
 .mem.photo img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .mem.photo.self{width:46px;height:46px}
 
+/* ---- ふたりビンゴ ---- */
+.bingo-score{display:flex;gap:30px;align-items:baseline;margin-top:22px}
+.bingo-score b{font-family:var(--latin);font-size:46px;font-weight:500;line-height:1;margin-right:8px}
+.bingo-score small{font-size:12.5px;color:var(--muted);letter-spacing:.08em}
+.bingo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.bcell{position:relative;aspect-ratio:1;min-width:0;border:1px solid var(--line-2);border-radius:18px;background:var(--card);color:var(--ink);padding:10px 7px 7px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;text-align:center;font:inherit;-webkit-tap-highlight-color:transparent;transition:background .5s var(--ease),border-color .5s,box-shadow .5s,scale .2s}
+.bcell:active{scale:.96}
+.bcell i{font-family:var(--latin);font-style:italic;font-size:13.5px;line-height:1;color:var(--lamp-deep);letter-spacing:.08em}
+.bcell span{align-self:center;font-family:var(--serif);font-weight:600;font-size:13px;line-height:1.5;letter-spacing:.03em;overflow-wrap:anywhere}
+.bcell span b{display:inline-block;font-weight:inherit;max-width:100%}
+.bcell small{font-size:10.5px;line-height:1.4;min-height:1.4em;color:var(--muted);letter-spacing:.06em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcell.on{background:color-mix(in oklch,var(--lamp) 24%,var(--paper));border-color:color-mix(in oklch,var(--lamp) 70%,var(--paper));box-shadow:0 12px 26px -16px var(--lamp-deep)}
+.bcell.line{background:var(--lamp);border-color:var(--lamp);box-shadow:0 0 0 3px color-mix(in oklch,var(--lamp) 28%,#0000),0 14px 30px -14px var(--lamp-deep)}
+.bcell.line i,.bcell.line small{color:var(--ink)}
+.bingo.cheer .bcell.line{animation:bingoGlow 1.2s var(--ease)}
+@keyframes bingoGlow{35%{scale:1.06;box-shadow:0 0 0 10px color-mix(in oklch,var(--lamp) 24%,#0000),0 0 44px var(--lamp)}}
+@media (prefers-reduced-motion:reduce){.bingo.cheer .bcell.line{animation:none}}
+#bingoHint:empty{display:none}
 /* ---- 場所 ---- */
 .searchbox{display:grid;gap:6px;position:sticky;top:calc(10px + env(safe-area-inset-top,0px));z-index:6}
 .searchbox input{border-radius:999px;padding:13px 22px 13px 48px;border-color:var(--line);box-shadow:var(--lift);
@@ -693,8 +711,10 @@ footer{color:var(--faint);font-size:11px;letter-spacing:.1em;padding-block:28px 
   </div></section>
 
   <section class="tab" id="tab-fun" hidden><div class="wrap">
-    <h2 data-en="Coming soon">お楽しみ</h2>
-    <div class="empty">準備中です</div>
+    <h2 data-en="Bingo">ふたりビンゴ</h2>
+    <div class="bingo-score"><span><b id="bingoN">0</b><small>/ 9 マス</small></span><span><b id="bingoL">0</b><small>列そろった</small></span></div>
+    <div class="bingo" id="bingo"></div>
+    <p class="lead" id="bingoHint" role="status"></p>
   </div></section>
 
   <section class="tab" id="tab-tools" hidden><div class="wrap">
@@ -833,7 +853,7 @@ footer{color:var(--faint);font-size:11px;letter-spacing:.1em;padding-block:28px 
   <button type="button" role="tab" data-tab="plan" aria-selected="true">旅程</button>
   <button type="button" role="tab" data-tab="spots" aria-selected="false">スポット</button>
   <button type="button" role="tab" data-tab="photo" aria-selected="false">写真</button>
-  <button type="button" role="tab" data-tab="fun" aria-selected="false">お楽しみ</button>
+  <button type="button" role="tab" data-tab="fun" aria-selected="false">ビンゴ</button>
   <button type="button" role="tab" data-tab="tools" aria-selected="false">お金</button>
 </div></nav>
 
@@ -1350,6 +1370,7 @@ function applyState(j){
   if(p!==sigP){ sigP=p; renderSpots(); renderPhotos(); renderPlan(); }
   if(j.locs){ const l=JSON.stringify(j.locs); if(l!==sigL){ sigL=l; LOCS=j.locs; } }
   { const v=JSON.stringify([j.cands,j.votes,j.drive]); if(v!==sigV){ sigV=v; CANDS=j.cands||[]; VOTES=j.votes||[]; DRIVE={}; (j.drive||[]).forEach(x=>{ DRIVE[x[0]+">"+x[1]]=x[2]; }); renderPlan(); if($("#slotDlg").open) renderSlot(); } }
+  { const b=JSON.stringify(j.bingo||[]); if(b!==sigB){ sigB=b; BINGO=j.bingo||[]; renderBingo(); } }
   renderShared(); renderNow(); drawMembers();
 }
 async function refresh(){
@@ -1864,8 +1885,35 @@ $("#checkForm").addEventListener("submit",ev=>{ ev.preventDefault(); const v=$("
   }
 })();
 
+/* ---------- ふたりビンゴ ---------- */
+var BINGO=[], sigB="", bingoArm="", bingoArmT=0, bingoLines=-1;
+const BINGO_DEF=["雪だるまを つくる","信州そばを 食べる","星空を 見上げる","温泉で あたたまる","ふたりで 写真を撮る","雪に足あとを つける","あたたかい 一杯で乾杯","おみやげを 選ぶ","車窓から 八ヶ岳を探す"].map((t,i)=>({id:"b"+(i+1),text:t,by:"",at:""}));
+const BINGO_ROWS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function bingoCells(){ return BINGO.length>=9?BINGO.slice(0,9):API_URL?BINGO_DEF:store.get("bingo",BINGO_DEF); }
+function renderBingo(){
+  const box=$("#bingo"); if(!box) return;
+  const cells=bingoCells(), done=BINGO_ROWS.filter(l=>l.every(i=>cells[i].by)), inLine=new Set(done.flat());
+  box.textContent="";
+  cells.forEach((c,i)=>{ const b=el("button",{type:"button",className:"bcell"+(c.by?" on":"")+(inLine.has(i)?" line":"")});
+    b.setAttribute("aria-pressed",c.by?"true":"false");
+    b.append(el("i",{textContent:String(i+1).padStart(2,"0")}),el("span",{},...String(bingoArm===c.id?"もう一度で 戻す":c.text).split(/\s+/).filter(Boolean).map(t=>el("b",{textContent:t}))),el("small",{textContent:c.by||""}));
+    b.addEventListener("click",()=>tapBingo(c)); box.append(b); });
+  $("#bingoN").textContent=cells.filter(c=>c.by).length; $("#bingoL").textContent=done.length;
+  if(bingoLines>=0&&done.length>bingoLines){ box.classList.remove("cheer"); void box.offsetWidth; box.classList.add("cheer"); }
+  bingoLines=done.length;
+}
+function tapBingo(c){
+  const me=getMe(), hint=$("#bingoHint"); hint.textContent="";
+  if(API_URL&&SVER<8){ hint.textContent="ビンゴを使うには、Google 側のスクリプトの更新が必要です。"; return; }
+  if(API_URL&&!me) return;
+  if(c.by&&bingoArm!==c.id){ bingoArm=c.id; clearTimeout(bingoArmT); bingoArmT=setTimeout(()=>{ bingoArm=""; renderBingo(); },3000); renderBingo(); return; }
+  bingoArm=""; clearTimeout(bingoArmT); const on=!c.by, who=me||"済";
+  if(!API_URL){ store.set("bingo",bingoCells().map(x=>x.id===c.id?{...x,by:on?who:""}:x)); renderBingo(); return; }
+  write({action:"bingo",id:c.id,on:on,by:who},()=>{ sigB=""; c.by=on?who:""; renderBingo(); });
+}
+
 /* ---------- 起動 ---------- */
-renderPlan(); renderSpots(); renderCosts(); renderCheck(); renderNow(); loadWeather(); initShared();
+renderPlan(); renderSpots(); renderCosts(); renderCheck(); renderNow(); renderBingo(); loadWeather(); initShared();
 setInterval(renderNow,30000);
 const last=store.get("tab","plan");
 if(last!=="plan"&&last!=="map"&&document.getElementById("tab-"+last)){ document.querySelectorAll("section.tab").forEach(s=>s.hidden = s.id!=="tab-"+last);
