@@ -523,7 +523,7 @@ fieldset.for legend{font-family:var(--serif);font-weight:600;font-size:14px;lett
 /* ---- 追加ボタン ---- */
 .fab{position:fixed;z-index:1400;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(90px + env(safe-area-inset-bottom,0px));width:50px;height:50px;border-radius:50%;
   background:var(--lamp);color:#0000;border:0;box-shadow:0 14px 30px -10px color-mix(in oklch,var(--lamp-deep) 80%,#0000),0 2px 4px rgb(20 30 50/.15);font-size:0;display:grid;place-items:center;transition:scale .3s var(--ease),rotate .4s var(--ease)}
-.fab::before{content:"";width:18px;height:18px;background:linear-gradient(var(--ink),var(--ink)) 50% 50%/100% 1.5px no-repeat,linear-gradient(var(--ink),var(--ink)) 50% 50%/1.5px 100% no-repeat}
+.fab::before{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;background:linear-gradient(var(--ink),var(--ink)) 50% 50%/100% 1.5px no-repeat,linear-gradient(var(--ink),var(--ink)) 50% 50%/1.5px 100% no-repeat}
 .fab:active{scale:.92;rotate:90deg}
 @supports (animation-timeline:scroll()){ #fabAdd{animation:fabIn linear both;animation-timeline:scroll(root);animation-range:360px 520px} }
 @keyframes fabIn{from{opacity:0;scale:.6;visibility:hidden}}
@@ -745,7 +745,7 @@ footer{color:var(--faint);font-size:11px;letter-spacing:.1em;padding-block:28px 
       <p class="lead" id="memberHint" role="status"></p>
     </div>
     <button class="btn small ghost" id="logout" type="button" style="justify-self:center;margin-top:12px">ログアウト</button>
-    <footer>地図 国土地理院　・　天気 Open-Meteo</footer>
+    <footer>天気 Open-Meteo</footer>
   </div></section>
 </main>
 
@@ -760,7 +760,7 @@ footer{color:var(--faint);font-size:11px;letter-spacing:.1em;padding-block:28px 
 <dialog class="bs" id="spotDlg" aria-labelledby="spotTitle">
   <form class="sheet" id="spotForm">
     <div class="row"><h3 id="spotTitle" style="flex:1">場所を追加</h3><button class="btn small ghost" id="spotClose" type="button">とじる</button></div>
-    <input id="spName" maxlength="30" required placeholder="名前（正確に。地図のピンに使います）" autocomplete="off" aria-label="名前">
+    <input id="spName" maxlength="30" required placeholder="名前" autocomplete="off" aria-label="名前">
     <input id="spLink" inputmode="url" placeholder="GoogleマップのURL（なくてもOK）" autocomplete="off" aria-label="GoogleマップのURL">
     <div class="row" style="flex-wrap:nowrap"><label class="lead" style="flex:1">開店 <input id="spOpen" type="time"></label><label class="lead" style="flex:1">閉店 <input id="spClose" type="time"></label></div>
     <input id="spClosed" maxlength="20" placeholder="定休日（例: 火曜）" autocomplete="off" aria-label="定休日">
@@ -826,7 +826,6 @@ footer{color:var(--faint);font-size:11px;letter-spacing:.1em;padding-block:28px 
 <nav><div class="bar" role="tablist">
   <span class="ind" aria-hidden="true"></span>
   <button type="button" role="tab" data-tab="plan" aria-selected="true">旅程</button>
-  <button type="button" role="tab" data-tab="map" aria-selected="false">地図</button>
   <button type="button" role="tab" data-tab="spots" aria-selected="false">場所</button>
   <button type="button" role="tab" data-tab="photo" aria-selected="false">写真</button>
   <button type="button" role="tab" data-tab="tools" aria-selected="false">お金</button>
@@ -1168,7 +1167,7 @@ function renderSpots(){
     if(s.tips&&s.tips.length){ const ul=el("ul",{className:"tips"}); s.tips.forEach(t=>ul.append(el("li",{textContent:t}))); body.append(ul); }
     const row=el("div",{className:"row"});
     row.append(el("a",{className:"btn small",href:gmapUrl(s),target:"_blank",rel:"noopener",textContent:"ナビを開く"}));
-    const b=el("button",{className:"btn small ghost",type:"button",textContent:"地図で見る"}); b.addEventListener("click",ev=>{ showTab("map",ev); setTimeout(()=>focusSpot(s),650); }); if(s.lat!=null) row.append(b);
+    const b=el("button",{className:"btn small ghost",type:"button",textContent:"地図で見る"}); b.addEventListener("click",ev=>{ showTab("map",ev); setTimeout(()=>focusSpot(s),650); }); 
     const ph=PHOTOS.filter(x=>x.spot===s.id);
     if(ph.length){ const st=el("div",{className:"strip"}); ph.slice().reverse().forEach(x=>{ const b2=el("button",{type:"button"},photoImg(x,300)); b2.setAttribute("aria-label","写真を大きく表示"); b2.addEventListener("click",()=>openViewer(x)); st.append(b2); }); body.append(st); }
     if(s.kind==="shop"&&PLACES_KEY){ const gp=el("div",{className:"gphotos"}); body.append(gp);
@@ -1664,7 +1663,7 @@ function avatarEl(n,size){   // アイコンがあれば写真、なければ色
 function renderAvatar(){
   const me=getMe(), box=$("#avPrev"); if(!box) return;
   box.replaceWith(Object.assign(avatarEl(me||"?"),{id:"avPrev"}));
-  $("#avNote").textContent=!me?"名前を選ぶと設定できます。":AVATARS[me]?"地図の自分のピンに、この写真が出ます。":"設定すると、地図の自分のピンがこの写真になります。";
+  $("#avNote").textContent=!me?"名前を選ぶと設定できます。":"";
   $("#avLabel").textContent=AVATARS[me]?"アイコンを変える":"アイコンを設定"; $("#avDel").hidden=!AVATARS[me];
 }
 $("#avFile").addEventListener("change",async()=>{ const f=$("#avFile").files[0], me=getMe(); if(!f) return;
@@ -1685,7 +1684,7 @@ function shareLoc(){
   call({action:"loc",name:who,lat:me.lat,lng:me.lng}).catch(()=>{});
   (LOCS[who]=LOCS[who]||[]).push([me.lat,me.lng,now]); drawMembers();
 }
-function resumeShare(){ if(store.get("share",false)&&getMe()) startGps(false); }
+function resumeShare(){ if(store.get("share",false)) store.set("share",false); }
 function drawMembers(){
   const meName=getMe(), ALLLOC=LOCS;
   const names=S.members.filter(n=>LOCS[n]&&LOCS[n].length), colorOf=mcolor, box=$("#memChips"); box.textContent="";
@@ -1863,7 +1862,7 @@ $("#checkForm").addEventListener("submit",ev=>{ ev.preventDefault(); const v=$("
 renderPlan(); renderSpots(); renderCosts(); renderCheck(); renderNow(); loadWeather(); initShared();
 setInterval(renderNow,30000);
 const last=store.get("tab","plan");
-if(last!=="plan"&&document.getElementById("tab-"+last)){ document.querySelectorAll("section.tab").forEach(s=>s.hidden = s.id!=="tab-"+last);
+if(last!=="plan"&&last!=="map"&&document.getElementById("tab-"+last)){ document.querySelectorAll("section.tab").forEach(s=>s.hidden = s.id!=="tab-"+last);
   document.querySelectorAll(".bar button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===last)); if(last==="map") initMap(); }
 </script>
 </body>
