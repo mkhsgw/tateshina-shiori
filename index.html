@@ -1398,7 +1398,7 @@ $("#pwForm").addEventListener("submit",async ev=>{ ev.preventDefault();
   API_KEY=v; hint.textContent="確認中…";
   try{ const j=await call(null); store.set("pw",v); applyState(j); syncState="cloud"; renderSync(); hint.textContent=""; startPolling();
     if(getMe()) $("#gate").hidden=true; else showGate("who"); }
-  catch(e){ API_KEY=""; hint.textContent=e.message==="key"?"あいことばが違います。":"つながりませんでした。電波を確認してください。";
+  catch(e){ API_KEY=""; hint.textContent=e.message==="key"?"あいことばが違います。":(e instanceof TypeError||e.name==="AbortError"||e instanceof SyntaxError)?"つながりませんでした。電波を確認してください。":"Google 側でエラー: "+e.message;
     const f=$("#pwForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); }
 });
 $("#regForm").addEventListener("submit",ev=>{ ev.preventDefault();
