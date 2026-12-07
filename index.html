@@ -779,6 +779,8 @@ footer{color:var(--faint);font-size:11px;letter-spacing:.1em;padding-block:28px 
     <p class="lead" id="evSetWhat"></p>
     <label class="timepick">時刻 <input id="evSetTime" type="time" required></label>
     <label class="evset-spot"><span>場所</span><select id="evSetSpot"></select></label>
+    <label class="evset-spot"><span>予定の名前</span><input id="evSetName" maxlength="40" required autocomplete="off"></label>
+    <label class="evset-spot"><span>メモ</span><input id="evSetMemo" maxlength="120" autocomplete="off"></label>
     <p class="lead" id="evSetNote"></p>
     <p class="lead" id="evSetHint" role="status"></p>
     <button class="btn" type="submit">この内容で変更</button>
@@ -1551,18 +1553,23 @@ function openEvSet(id){ const f=findEv(id); if(!f) return; evSetId=id; const e=f
   $("#evSetWhat").textContent=`${f.d.label}（${f.d.dow}） ${e.what}`; $("#evSetTime").value=e.t; $("#evSetHint").textContent="";
   const sel=$("#evSetSpot"); sel.textContent=""; sel.append(el("option",{value:"",textContent:"（場所なし）"}));
   SPOTS.slice().sort((a,b)=>a.name.localeCompare(b.name,"ja")).forEach(x=>sel.append(el("option",{value:x.id,textContent:x.name}))); sel.value=e.spot||"";
-  $("#evSetNote").textContent=e.decided?"場所を変えると、予定の名前もその場所の名前になります。":"場所を変えると、「ナビを開く」の行き先が変わります。";
+  $("#evSetName").value=e.what; $("#evSetMemo").value=e.memo||"";
+  $("#evSetNote").textContent="場所を選ぶと、名前とメモがその場所のものに入れ替わります。そのあと書き直せます。";
   const u=$("#evSetUndo"); u.hidden=!e.decided; u.textContent="投票に戻す"; u.dataset.armed="";
   $("#evSetDlg").showModal(); }
 $("#evSetClose").addEventListener("click",()=>$("#evSetDlg").close());
+$("#evSetSpot").addEventListener("change",()=>{ const s=spotById($("#evSetSpot").value); if(s){ $("#evSetName").value=s.name; $("#evSetMemo").value=s.feature||""; } });
 $("#evSetDlg").addEventListener("click",ev=>{ if(ev.target===$("#evSetDlg")) $("#evSetDlg").close(); });
 $("#evSetForm").addEventListener("submit",ev=>{ ev.preventDefault(); const f=findEv(evSetId); if(!f) return; const e=f.e, t=$("#evSetTime").value, spot=$("#evSetSpot").value;
   if(!/^\d{2}:\d{2}$/.test(t)){ $("#evSetHint").textContent="時刻を入れてください。"; return; }
   if(e.decided&&!spot){ $("#evSetHint").textContent="投票で決めた予定は、場所を選んでください。場所を外すなら「投票に戻す」を使います。"; return; }
-  if(t===e.t&&spot===(e.spot||"")){ $("#evSetDlg").close(); return; }
+  const what=$("#evSetName").value.trim().slice(0,40), memo=$("#evSetMemo").value.trim().slice(0,120), txt=what!==e.what||memo!==(e.memo||"");
+  if(!what){ $("#evSetHint").textContent="予定の名前を入れてください。"; return; }
+  if(t===e.t&&spot===(e.spot||"")&&!txt){ $("#evSetDlg").close(); return; }
+  if(API_URL&&SVER<6&&txt){ $("#evSetHint").textContent="名前とメモを変えるには、Google 側のスクリプトの更新が必要です。"; return; }
   if(API_URL&&SVER<3){ $("#evSetHint").textContent="Google 側のスクリプトがまだ古いため、変更できません。スクリプトを更新してください。"; return; }
   $("#evSetDlg").close();
-  write({action:"editPlan",id:e.id,time:t,spot},()=>patchPlan(()=>{ e.t=t; if(spot) e.spot=spot; else delete e.spot; if(e.decided&&spot) e.what=spotName(spot); })); });
+  write({action:"editPlan",id:e.id,time:t,spot,what,memo},()=>patchPlan(()=>{ e.t=t; if(spot) e.spot=spot; else delete e.spot; e.what=what; e.memo=memo; })); });
 $("#evSetUndo").addEventListener("click",()=>{ const u=$("#evSetUndo"), f=findEv(evSetId); if(!f) return; const e=f.e;
   if(!u.dataset.armed){ u.dataset.armed="1"; u.textContent="もう一度押すと戻します"; return; }
   $("#evSetDlg").close();
