@@ -785,6 +785,7 @@ footer{color:var(--faint);font-size:11px;letter-spacing:.1em;padding-block:28px 
     <p class="lead" id="evSetHint" role="status"></p>
     <button class="btn" type="submit">この内容で変更</button>
     <button class="btn small ghost" id="evSetUndo" type="button" hidden>投票に戻す</button>
+    <button class="x" id="evSetDel" type="button" style="justify-self:start;font-size:12.5px;padding-left:0">この予定を消す</button>
   </form>
 </dialog>
 
@@ -1556,6 +1557,7 @@ function openEvSet(id){ const f=findEv(id); if(!f) return; evSetId=id; const e=f
   $("#evSetName").value=e.what; $("#evSetMemo").value=e.memo||"";
   $("#evSetNote").textContent="場所を選ぶと、名前とメモがその場所のものに入れ替わります。そのあと書き直せます。";
   const u=$("#evSetUndo"); u.hidden=!e.decided; u.textContent="投票に戻す"; u.dataset.armed="";
+  { const x=$("#evSetDel"); x.textContent="この予定を消す"; x.dataset.armed=""; }
   $("#evSetDlg").showModal(); }
 $("#evSetClose").addEventListener("click",()=>$("#evSetDlg").close());
 $("#evSetSpot").addEventListener("change",()=>{ const s=spotById($("#evSetSpot").value); if(s){ $("#evSetName").value=s.name; $("#evSetMemo").value=s.feature||""; } });
@@ -1574,6 +1576,11 @@ $("#evSetUndo").addEventListener("click",()=>{ const u=$("#evSetUndo"), f=findEv
   if(!u.dataset.armed){ u.dataset.armed="1"; u.textContent="もう一度押すと戻します"; return; }
   $("#evSetDlg").close();
   write({action:"undecide",slot:e.id},()=>patchPlan(()=>{ e.open=true; e.decided=false; e.what="自由枠"; delete e.spot; })); });
+$("#evSetDel").addEventListener("click",()=>{ const x=$("#evSetDel"), f=findEv(evSetId); if(!f) return;
+  if(API_URL&&SVER<7){ $("#evSetHint").textContent="予定を消すには、Google 側のスクリプトの更新が必要です。"; return; }
+  if(!x.dataset.armed){ x.dataset.armed="1"; x.textContent="もう一度押すと消します"; return; }
+  $("#evSetDlg").close();
+  write({action:"delPlan",id:f.e.id},()=>patchPlan(()=>{ f.d.events.splice(f.d.events.indexOf(f.e),1); })); });
 // 行程を手元で先に書き換える
 function patchPlan(fn){ fn(); DAYS.forEach(d=>d.events.sort((a,b)=>a.t.localeCompare(b.t))); ALL=buildAll(); lastKey=""; renderPlan(); renderNow(); }
 $("#fabAdd").addEventListener("click",()=>{ const d=DAYS.find(x=>x.date===selDay); if(!d) return;
