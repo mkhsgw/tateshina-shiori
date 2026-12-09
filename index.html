@@ -1993,7 +1993,7 @@ function tapBingo(c){
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
 /* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
-const BUILD="1796846402";
+const BUILD="1796846857";
 if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
   if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
@@ -2052,32 +2052,42 @@ const EMAKI=(()=>{
   function readProps(list){ const o=[];
     (Array.isArray(list)?list:[]).slice(0,8).forEach(p=>{ const id=String(p&&p.id||"").slice(0,24); if(!id||o.some(q=>q.id===id)) return; const sh=[];
       (Array.isArray(p.shapes)?p.shapes:[]).slice(0,10).forEach(q=>{ const dd=String(q&&q.d||""); if(!PATHRE.test(dd)) return; let path; try{ path=new Path2D(dd); }catch(e){ return; }
-        sh.push({path,fill:HEX.test(q.fill)?hex(q.fill):null,stroke:HEX.test(q.stroke)?hex(q.stroke):null,lw:num(q.lw,.5,14,3)}); });
+        sh.push({path,fill:HEX.test(q.fill)?hex3(q.fill):null,stroke:HEX.test(q.stroke)?hex3(q.stroke):null,lw:num(q.lw,.5,14,3)}); });
       if(sh.length) o.push({id,sh,glow:!!p.glow}); });
     return o; }
+  /* 舞台（乗り物や建物の中）の定義を読む。壁と床の色、窓（x は -0.5〜0.5、y は床からの高さ）、外の流れる速さ、灯り、座席、敷物。
+     AI が定義しなかったときのために、列車（train）と部屋（room）を用意しておく */
+  const hex3=c=>{ const m=/^#([0-9a-f]{6})$/i.exec(String(c||"")); return m?[0,2,4].map(n=>parseInt(m[1].slice(n,n+2),16)):null; };
+  const SETS0=[{id:"train",wall:[84,94,110],floor:[58,62,74],windows:[{x0:-.47,x1:-.035,y0:36,y1:80,r:9},{x0:.035,x1:.47,y0:36,y1:80,r:9}],flow:1,lamp:null,seat:[52,96,112],rug:null},
+               {id:"room",wall:[112,80,60],floor:[84,56,44],windows:[{x0:-.37,x1:-.1,y0:30,y1:78,r:3}],flow:0,lamp:.2,seat:null,rug:[156,84,70]}];
+  function readSets(list){ const o=[];
+    (Array.isArray(list)?list:[]).slice(0,4).forEach(q=>{ const id=String(q&&q.id||"").slice(0,24); if(!id||id==="outside"||o.some(z=>z.id===id)) return;
+      const ws=[]; (Array.isArray(q.windows)?q.windows:[]).slice(0,4).forEach(w=>{ const x0=num(w.x0,-.5,.5,-.3), x1=num(w.x1,-.5,.5,.3), y0=num(w.y0,0,400,34), y1=num(w.y1,0,400,80); if(x1-x0>.02&&y1-y0>4) ws.push({x0,x1,y0,y1,r:num(w.r,0,40,4)}); });
+      const lamp=Number(q.lamp); o.push({id,wall:hex3(q.wall)||[100,90,90],floor:hex3(q.floor)||[70,60,60],windows:ws,flow:num(q.flow,0,1,0),lamp:lamp>=-.5&&lamp<=.5?lamp:null,seat:hex3(q.seat),rug:hex3(q.rug)}); });
+    SETS0.forEach(d=>{ if(!o.some(z=>z.id===d.id)) o.push(d); }); return o; }
   function fromAI(list){
     list=Array.isArray(list)?list:[];
     const out=list.slice(0,36).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
-      const o={line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2,8),zoom:num(b.zoom,1,2.6,1),focus:num(b.focus,-.5,.5,0),place:["train","room"].includes(b.place)?b.place:""};
+      const o={line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2,8),zoom:num(b.zoom,1,2.6,1),focus:num(b.focus,-.5,.5,0),place:String(b.place||"").slice(0,24)};
       if(Array.isArray(b.actors)){ o.actors=[]; b.actors.slice(0,4).forEach(a=>{ const who=["a","b","c","d"].includes(a&&a.who)?a.who:"a"; if(o.actors.some(q=>q.who===who)) return;
         o.actors.push({who,face:+a.face<0?-1:1,x:num(a.x,-.5,.5,0),lean:num(a.lean,-90,90,0),head:num(a.head,-45,45,0),arm1:num(a.arm1,-70,200,0),arm2:num(a.arm2,-70,200,0),crouch:num(a.crouch,0,1,0),hop:num(a.hop,0,1,0),up:num(a.up,0,90,0),size:num(a.size,.5,1.4,1)}); }); }
       if(Array.isArray(b.show)) o.show=b.show.slice(0,10).map(q=>({id:String(q&&q.id||""),x:num(q.x,-.6,.6,0),y:num(q.y,0,1,0),size:num(q.size,3,200,20),move:MOVES.includes(q.move)?q.move:"none",front:!!q.front,on:["a","b","c","d"].includes(q.on)?q.on:"",at:["hand","feet","head","back","neck"].includes(q.at)?q.at:"feet"}));
       return o; });
-    out.props=readProps(list[0]&&list[0].props); return out;
+    out.props=readProps(list[0]&&list[0].props); out.sets=readSets(list[0]&&list[0].sets); return out;
   }
 
   /* ---------- 場面 ---------- */
   function rng(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
   let seedN=7;
   function mk(title,text,seed){
-    const r=rng(seed==null?(seedN+=101):seed), s={title,text,seed:r(),vis:{},atm:{},act:{},pv:{},cam:{z:1,f:0},inn:{train:0,room:0},props:[],nt:0,go:0,rest:0,bi:0,bt:0,hold:0,req:0,ai:null};
+    const r=rng(seed==null?(seedN+=101):seed), s={title,text,seed:r(),vis:{},atm:{},act:{},pv:{},cam:{z:1,f:0},inn:{},sets:SETS0,props:[],nt:0,go:0,rest:0,bi:0,bt:0,hold:0,req:0,ai:null};
     s.stars=Array.from({length:70},()=>({x:r()-.5,y:r(),r:.5+r()*1.1,sp:.8+r()*2.4,ph:r()*6.28}));
     s.trees=Array.from({length:16},(_,i)=>({dx:(i+.2+r()*.6)/16-.5,h:26+r()*22,up:4+r()*9}));
     s.fore=Array.from({length:4},(_,i)=>({dx:[-.46,.44,-.14,.2][i]+(r()-.5)*.06,h:96+r()*46}));
     setBeats(s,localBeats(text),"local"); snap(s); return s;
   }
   function setBeats(s,beats,src){
-    s.beats=beats.length?beats:[EMPTY()]; s.src=src; s.props=beats.props||[]; s.rig=s.beats.some(b=>b.actors); s.any={}; s.beats.forEach(b=>THINGS.forEach(k=>{ if(b.f[k]) s.any[k]=true; }));
+    s.beats=beats.length?beats:[EMPTY()]; s.src=src; s.props=beats.props||[]; s.sets=beats.sets||SETS0; s.rig=s.beats.some(b=>b.actors); s.any={}; s.beats.forEach(b=>THINGS.forEach(k=>{ if(b.f[k]) s.any[k]=true; }));
     if(s.bi>=s.beats.length){ s.bi=s.beats.length-1; s.bt=0; } s.rev=(s.rev||0)+1;
   }
   function snap(s){ const b=s.beats[s.bi=0]; s.bt=0; THINGS.forEach(k=>{ s.vis[k]=b.f[k]?1:0; }); COLS.forEach(k=>{ s.atm[k]=PAL[b.time][k].slice(); }); s.atm.snow=b.snow; s.atm.wind=b.wind; s.atm.tint=b.tint; s.nt=b.time==="night"?1:0; s.go=0; s.act={}; s.pv={}; s.cam={z:1,f:0}; }
@@ -2109,8 +2119,8 @@ const EMAKI=(()=>{
       st.on=q.on||""; st.at=q.at;
       st.x+=(q.x-st.x)*kp; st.y+=(q.y-st.y)*kp; st.size+=(q.size-st.size)*kp; st.move=q.move; st.front=q.front; st.al+=(1-st.al)*k; });
     for(const key in s.pv) if(!seen[key]){ const st=s.pv[key]; st.al-=st.al*k; if(st.al<.03) delete s.pv[key]; }
-    for(const key of ["train","room"]) s.inn[key]+=((b.place===key?1:0)-s.inn[key])*k;
-    s.run=(s.run||0)+dt*s.inn.train;
+    let flow=0; for(const q of s.sets){ const v=s.inn[q.id]=(s.inn[q.id]||0)+((b.place===q.id?1:0)-(s.inn[q.id]||0))*k; flow+=v*q.flow; }
+    s.run=(s.run||0)+dt*flow;
     s.cam.z+=((b.zoom||1)-s.cam.z)*ka; s.cam.f+=((b.focus||0)-s.cam.f)*ka;
     if(b.f.walk){ s.go=Math.min(1,s.go+dt*.13); if(s.go>=1&&B.length===1&&(s.rest+=dt)>4) again(s); }
   }
@@ -2265,35 +2275,27 @@ const EMAKI=(()=>{
     const gg=ctx.createLinearGradient(0,H*.72,0,H); gg.addColorStop(0,rgb(A.gr)); gg.addColorStop(1,rgb(mix(A.gr,A.mn,.3))); ctx.fillStyle=gg; ctx.fill();
 
     const treeCol=rgb(mix([28,54,58],A.mn,.35)), snowCol=rgb(mix(A.gr,WHITE,.5),.92);
-    // 舞台: 車内や室内。景色の上に壁と床を重ね、窓だけくり抜いて外を見せる。人物と部品は、その手前に描く
-    const late=[], setIn=(s,sx0,W)=>{ const tr=s.inn.train, rm=s.inn.room, al=Math.max(tr,rm); if(al<.02) return;
-      const train=tr>=rm, X=fr=>sx0+fr*W, fl=H*.76+8, wy0=fl-(train?80:78), wy1=fl-(train?36:30), rr=train?9:3;
-      const wins=train?[[-.47,-.035],[.035,.47]]:[[-.37,-.1]];
-      const wall=mix(train?[84,94,110]:[112,80,60],A.mn,.22), dark=mix(wall,[20,20,30],.35), lite=mix(wall,WHITE,.18);
-      const hole=()=>wins.forEach(([a,b])=>ctx.roundRect(X(a),wy0,(b-a)*W,wy1-wy0,rr));
+    // 舞台: 乗り物や建物の中。AI が決めた壁・床・窓のとおりに、景色の上へ壁と床を重ね、窓だけくり抜いて外を見せる。人物と部品は、その手前に描く
+    const late=[], top=s=>{ let id="", al=0; for(const k in s.inn) if(s.inn[k]>al){ al=s.inn[k]; id=k; } return [s.sets.find(q=>q.id===id),al]; };
+    const setIn=(s,sx0,W)=>{ const [st,al]=top(s); if(!st||al<.02) return;
+      const X=fr=>sx0+fr*W, fl=H*.76+8, wall=mix(st.wall,A.mn,.2), dark=mix(wall,[20,20,30],.35), flo=mix(st.floor,A.mn,.2);
+      const hole=()=>st.windows.forEach(w=>ctx.roundRect(X(w.x0),fl-w.y1,(w.x1-w.x0)*W,w.y1-w.y0,w.r));
       ctx.save(); ctx.globalAlpha=al;
-      if(train){ ctx.save(); ctx.beginPath(); hole(); ctx.clip();   // 窓の外を、木が流れていく
-        for(let j=0;j<6;j++){ const span=W*1.8, x=sx0-W*.9+(((j*span/6+s.seed*900-t*(210+j*23))%span)+span)%span; tree(x,wy1+18,44+(j*37)%26,treeCol,snowCol); }
+      if(st.flow>.02&&st.windows.length){ ctx.save(); ctx.beginPath(); hole(); ctx.clip(); const low=Math.min(...st.windows.map(w=>w.y0));   // 窓の外を、木が流れていく
+        for(let j=0;j<6;j++){ const span=W*1.8, x=sx0-W*.9+(((j*span/6+s.seed*900-(s.run||0)*(210+j*23))%span)+span)%span; tree(x,fl-low+18,44+(j*37)%26,treeCol,snowCol); }
         ctx.restore(); }
       ctx.beginPath(); ctx.rect(sx0-W*.5-1,-H,W+2,H*3); hole(); ctx.fillStyle=rgb(wall); ctx.fill("evenodd");
       ctx.strokeStyle=rgb(dark); ctx.lineWidth=3; ctx.beginPath(); hole(); ctx.stroke();
-      if(train){
-        ctx.fillStyle=rgb(lite); ctx.fillRect(sx0-W*.5,wy0-14,W,3);                                   // 荷物棚
-        ctx.fillStyle=rgb(dark); ctx.fillRect(sx0-W*.5,wy0-10,W,2);
-        wins.forEach(([a,b])=>{ ctx.fillStyle=rgb(mix([52,96,112],A.mn,.2)); ctx.beginPath(); ctx.roundRect(X(a)+8,fl-30,(b-a)*W-16,22,6); ctx.fill();   // 座席の背
-          ctx.fillStyle=rgb(mix([40,78,94],A.mn,.2)); ctx.beginPath(); ctx.roundRect(X(a)+4,fl-13,(b-a)*W-8,12,5); ctx.fill(); });                     // 座面
-      } else {
-        const [a,b]=wins[0], mx=X((a+b)/2); ctx.strokeStyle=rgb(dark); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(mx,wy0); ctx.lineTo(mx,wy1); ctx.moveTo(X(a),(wy0+wy1)/2); ctx.lineTo(X(b),(wy0+wy1)/2); ctx.stroke();
-        ctx.fillStyle=rgb(lite); ctx.fillRect(X(a)-6,wy1,(b-a)*W+12,4);                                // 窓台
-        ctx.fillStyle=rgb(mix([150,74,62],A.mn,.2)); [[a,-1],[b,1]].forEach(([e,d])=>{ ctx.beginPath(); ctx.moveTo(X(e)-d*4,wy0-6); ctx.lineTo(X(e)+d*14,wy0-6); ctx.lineTo(X(e)+d*8,wy1+6); ctx.lineTo(X(e)-d*10,wy1+6); ctx.closePath(); ctx.fill(); });   // カーテン
-        const lx=X(.2), ly=fl-84; ctx.strokeStyle=rgb(dark); ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(lx,-H); ctx.lineTo(lx,ly); ctx.stroke();   // 吊りランプ
+      { const sh=ctx.createLinearGradient(0,0,0,H*.4); sh.addColorStop(0,rgb([16,18,28],.5)); sh.addColorStop(1,rgb([16,18,28],0)); ctx.fillStyle=sh; ctx.fillRect(sx0-W*.5-1,-H,W+2,H*1.4); }   // 上のほうを暗くして、題の白い文字を読めるようにする
+      if(st.seat) st.windows.forEach(w=>{ if(w.y0<26) return; const x=X(w.x0), ww=(w.x1-w.x0)*W;                     // 窓の下の長い座席
+        ctx.fillStyle=rgb(mix(st.seat,A.mn,.2)); ctx.beginPath(); ctx.roundRect(x+8,fl-30,ww-16,22,6); ctx.fill();
+        ctx.fillStyle=rgb(mix(mix(st.seat,[10,10,16],.2),A.mn,.2)); ctx.beginPath(); ctx.roundRect(x+4,fl-13,ww-8,12,5); ctx.fill(); });
+      if(st.lamp!=null){ const lx=X(st.lamp), ly=fl-84; ctx.strokeStyle=rgb(dark); ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(lx,-H); ctx.lineTo(lx,ly); ctx.stroke();   // 吊りランプ
         const gl=ctx.createRadialGradient(lx,ly+6,0,lx,ly+6,W*.42); gl.addColorStop(0,rgb(LAMP,.34)); gl.addColorStop(1,rgb(LAMP,0)); ctx.fillStyle=gl; ctx.fillRect(sx0-W*.5,-H,W,H*3);
-        ctx.fillStyle=rgb(LAMP); ctx.beginPath(); ctx.moveTo(lx-9,ly+8); ctx.lineTo(lx-4,ly); ctx.lineTo(lx+4,ly); ctx.lineTo(lx+9,ly+8); ctx.closePath(); ctx.fill();
-      }
-      const flo=mix(train?[58,62,74]:[84,56,44],A.mn,.2); ctx.fillStyle=rgb(flo); ctx.fillRect(sx0-W*.5-1,fl,W+2,H*2);    // 床
+        ctx.fillStyle=rgb(LAMP); ctx.beginPath(); ctx.moveTo(lx-9,ly+8); ctx.lineTo(lx-4,ly); ctx.lineTo(lx+4,ly); ctx.lineTo(lx+9,ly+8); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle=rgb(flo); ctx.fillRect(sx0-W*.5-1,fl,W+2,H*2);                                                  // 床
       ctx.fillStyle=rgb(mix(flo,[10,10,16],.3)); ctx.fillRect(sx0-W*.5-1,fl,W+2,2);
-      if(!train){ ctx.strokeStyle=rgb(mix(flo,[10,10,16],.25)); ctx.lineWidth=1; ctx.beginPath(); for(let j=1;j<5;j++){ ctx.moveTo(sx0-W*.5,fl+j*j*5); ctx.lineTo(sx0+W*.5,fl+j*j*5); } ctx.stroke();
-        ctx.fillStyle=rgb(mix([156,84,70],A.mn,.2),.8); ctx.beginPath(); ctx.ellipse(X(.05),fl+16,W*.3,8,0,0,6.283); ctx.fill(); }   // 敷物
+      if(st.rug){ ctx.fillStyle=rgb(mix(st.rug,A.mn,.2),.8); ctx.beginPath(); ctx.ellipse(X(.05),fl+16,W*.3,8,0,0,6.283); ctx.fill(); }   // 敷物
       ctx.restore(); };
     scenes.forEach(s=>{ const sx0=s.xc-c; if(sx0<-s.W*.5-80||sx0>vw+s.W*.5+80) return; const v=s.vis, any=s.any, W=s.W, cb=s.beats[s.bi];
       const at=fr=>{ const x=sx0+fr*W; return [x,gy(c+x)]; };
@@ -2365,7 +2367,7 @@ const EMAKI=(()=>{
       ["d","c","b","a"].forEach(w=>{ const st=s.act[w]; if(!st) return; const px=sx0+st.x*W; ctx.globalAlpha=st.al; const items=[]; for(const key in s.pv){ const q=s.pv[key]; if(q.on!==w) continue; const def=s.props.find(d2=>d2.id===q.id); if(def) items.push([def,q]); }
         figure(px,gy(c+px)+6+(w==="b"||w==="d"?2:0),st,w,t,items,W,A); ctx.globalAlpha=1; });
       drawProps(true); };
-      if(Math.max(s.inn.train,s.inn.room)>.02) late.push(()=>{ setIn(s,sx0,W); ppl(); }); else ppl();   // 車内・室内では、雪のあとに描く
+      if(top(s)[1]>.02) late.push(()=>{ setIn(s,sx0,W); ppl(); }); else ppl();   // 車内・室内では、雪のあとに描く
       // 霧: 地面のあたりを流れる
       if(v.mist>.02){ const pm=pres(s)*v.mist; for(let j=0;j<4;j++){ const mx=((t*(5+j*2)+j*vw*.45+s.seed*500)%(vw*1.8))-vw*.4, my=H*(.6+.055*j), rx=vw*(.42+.06*j);
           const gm=ctx.createRadialGradient(mx,my,0,mx,my,rx); gm.addColorStop(0,rgb(mix(A.gr,WHITE,.6),.3*pm)); gm.addColorStop(1,rgb(WHITE,0));
@@ -2460,17 +2462,17 @@ const EMAKI=(()=>{
   /* 仕上げの演出を描かせる。絵コンテを作らせてから、1 行ずつ、直前の拍を渡して続きを描かせる。
      返すのは保存する形（拍の列。先頭の拍に部品の定義）。描けなければ例外 */
   async function drawAll(t,prev,tick){
-    const base={action:"direct",title:t.title,text:t.text,prev}, WAIT=120000; let beats=[], props=[];
-    if(SVER<16){ const j=await call({...base,final:true},WAIT); beats=j.beats||[]; props=j.props||[]; }
+    const base={action:"direct",title:t.title,text:t.text,prev}, WAIT=120000; let beats=[], props=[], sets=[];
+    if(SVER<16){ const j=await call({...base,final:true},WAIT); beats=j.beats||[]; props=j.props||[]; sets=j.sets||[]; }
     else {
-      const plan=await call({...base,stage:"plan"},WAIT), script=(plan.script||[]).slice(0,12), ids=(plan.props||[]).map(q=>q.id); props=plan.props||[]; let last=null;
+      const plan=await call({...base,stage:"plan"},WAIT), script=(plan.script||[]).slice(0,12), ids=(plan.props||[]).map(q=>q.id); props=plan.props||[]; sets=plan.sets||[]; const places=sets.map(q=>q.id); let last=null;
       for(let i=0;i<script.length&&beats.length<36;i++){ tick(i+1,script.length); let j=null;
-        for(let n=0;n<2&&!j;n++){ try{ j=await call({...base,stage:"part",script,ids,i,before:beats.slice(-2)},WAIT); }catch(e){ last=e; if(e&&(e.message==="nokey"||e.message==="limit")) throw e; } }
+        for(let n=0;n<2&&!j;n++){ try{ j=await call({...base,stage:"part",script,ids,places,i,before:beats.slice(-2)},WAIT); }catch(e){ last=e; if(e&&(e.message==="nokey"||e.message==="limit")) throw e; } }
         if(j) beats=beats.concat((j.beats||[]).slice(0,3)); }   // 2度だめだった行は飛ばして先へ進む
       if(!beats.length&&last) throw last;
     }
     beats=slim(beats.slice(0,36)); if(!fromAI(beats).length) throw new Error("empty");
-    beats[0].props=props; if(JSON.stringify(beats).length>44000) throw new Error("big"); return beats; }
+    beats[0].props=props; if(sets.length) beats[0].sets=sets; if(JSON.stringify(beats).length>44000) throw new Error("big"); return beats; }
   const failWhy={}, prog={};
   async function redo(id,quiet){ if(drawing(id)) return;
     // 新しいスクリプトなら、Google 側に頼んで終わり。頼んだあとはページを閉じても続く
@@ -2524,7 +2526,7 @@ const EMAKI=(()=>{
   /* ---------- AI: 書いているあいだは数秒ごとに読ませ、投稿で仕上げる ---------- */
   const aiOn=()=>!!(API_URL&&API_KEY&&SVER>=9&&!aiOff);
   const ask2=(s,final)=>({action:"direct",final,title:s.title,text:s.text,prev:scenes.filter(p=>p!==s&&!p.ph).slice(-2).map(p=>({title:p.title,text:p.text.slice(-240)}))});
-  const pack=j=>{ if(Array.isArray(j.beats)&&j.beats[0]&&Array.isArray(j.props)) j.beats[0].props=j.props; return j.beats; };
+  const pack=j=>{ if(Array.isArray(j.beats)&&j.beats[0]&&Array.isArray(j.props)) { j.beats[0].props=j.props; if(Array.isArray(j.sets)&&j.sets.length) j.beats[0].sets=j.sets; } return j.beats; };
   function stopAI(){ clearTimeout(idleT); clearTimeout(maxT); maxT=0; }
   function plan(s){ if(!aiOn()) return; clearTimeout(idleT); idleT=setTimeout(()=>fire(s),1200); if(!maxT) maxT=setTimeout(()=>fire(s),4000); }   // 手が止まって1.2秒、打ち続けていても4秒ごと
   function fire(s){ stopAI(); if(s!==draft||s.text===s.sent) return; if(s.busy){ s.dirty=true; return; } ask(s); }
