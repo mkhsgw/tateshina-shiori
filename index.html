@@ -1993,7 +1993,7 @@ function tapBingo(c){
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
 /* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
-const BUILD="1796844857";
+const BUILD="1796845401";
 if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
   if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
@@ -2057,7 +2057,7 @@ const EMAKI=(()=>{
     return o; }
   function fromAI(list){
     list=Array.isArray(list)?list:[];
-    const out=list.slice(0,24).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
+    const out=list.slice(0,36).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
       const o={line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2,8),zoom:num(b.zoom,1,2.6,1),focus:num(b.focus,-.5,.5,0)};
       if(Array.isArray(b.actors)){ o.actors=[]; b.actors.slice(0,4).forEach(a=>{ const who=["a","b","c","d"].includes(a&&a.who)?a.who:"a"; if(o.actors.some(q=>q.who===who)) return;
         o.actors.push({who,face:+a.face<0?-1:1,x:num(a.x,-.5,.5,0),lean:num(a.lean,-90,90,0),head:num(a.head,-45,45,0),arm1:num(a.arm1,-70,200,0),arm2:num(a.arm2,-70,200,0),crouch:num(a.crouch,0,1,0),hop:num(a.hop,0,1,0),up:num(a.up,0,90,0),size:num(a.size,.5,1.4,1)}); }); }
@@ -2429,12 +2429,12 @@ const EMAKI=(()=>{
     if(SVER<16){ const j=await call({...base,final:true},WAIT); beats=j.beats||[]; props=j.props||[]; }
     else {
       const plan=await call({...base,stage:"plan"},WAIT), script=(plan.script||[]).slice(0,12), ids=(plan.props||[]).map(q=>q.id); props=plan.props||[]; let last=null;
-      for(let i=0;i<script.length&&beats.length<24;i++){ tick(i+1,script.length); let j=null;
+      for(let i=0;i<script.length&&beats.length<36;i++){ tick(i+1,script.length); let j=null;
         for(let n=0;n<2&&!j;n++){ try{ j=await call({...base,stage:"part",script,ids,i,before:beats.slice(-2)},WAIT); }catch(e){ last=e; if(e&&(e.message==="nokey"||e.message==="limit")) throw e; } }
         if(j) beats=beats.concat((j.beats||[]).slice(0,3)); }   // 2度だめだった行は飛ばして先へ進む
       if(!beats.length&&last) throw last;
     }
-    beats=slim(beats.slice(0,24)); if(!fromAI(beats).length) throw new Error("empty");
+    beats=slim(beats.slice(0,36)); if(!fromAI(beats).length) throw new Error("empty");
     beats[0].props=props; if(JSON.stringify(beats).length>44000) throw new Error("big"); return beats; }
   const failWhy={}, prog={};
   async function redo(id,quiet){ if(drawing(id)) return;
