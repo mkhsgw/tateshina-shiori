@@ -539,10 +539,10 @@ fieldset.for legend{font-family:var(--serif);font-weight:600;font-size:14px;lett
 @keyframes spin{to{rotate:360deg}}
 
 /* ---- 楽しむ: ふたりの絵巻 ---- */
-:root{--emh:100svh;--emtop:36}
+:root{--emh:100svh;--emy:0px;--emtop:36}
 html.em-on,html.em-on body{overflow:hidden;overscroll-behavior:none}
 html.em-on footer{display:none}
-.em{position:fixed;inset:0 0 auto 0;z-index:5;height:var(--emh);background:#0b101c;overflow:hidden;transition:height .55s var(--ease)}
+.em{position:fixed;inset:var(--emy) 0 auto 0;z-index:5;height:var(--emh);background:#0b101c;overflow:hidden;transition:height .55s var(--ease)}
 .em-compose .em{height:calc(var(--emh)*var(--emtop)/100);z-index:1690}
 .em canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .em::after{content:"";position:absolute;inset:auto 0 0 0;height:26%;background:linear-gradient(#0b101c00,#0b101c8c);pointer-events:none}
@@ -582,7 +582,7 @@ html.em-on footer{display:none}
 .em-item small{font-size:11.5px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
 .em-item p{grid-column:2/-1;margin:0;font-family:var(--serif);font-size:14.5px;line-height:2;letter-spacing:.04em;white-space:pre-wrap;overflow-wrap:anywhere;color:color-mix(in oklch,var(--ink) 82%,var(--bg))}
 .em-del{justify-self:end;border:0;background:none;color:var(--muted);font:400 12px/1.4 var(--body);letter-spacing:.08em;padding:8px 18px 14px}
-.em-composer{position:fixed;z-index:1700;inset:auto 0 0 0;height:calc(var(--emh)*(100 - var(--emtop))/100);background:var(--bg);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:10px var(--pad) calc(12px + env(safe-area-inset-bottom,0px));translate:0 104%;visibility:hidden;transition:translate .55s var(--ease),visibility 0s .55s}
+.em-composer{position:fixed;z-index:1700;inset:calc(var(--emy) + var(--emh)*var(--emtop)/100) 0 auto 0;height:calc(var(--emh)*(100 - var(--emtop))/100);background:var(--bg);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:10px var(--pad) calc(12px + env(safe-area-inset-bottom,0px));translate:0 104%;visibility:hidden;transition:translate .55s var(--ease),visibility 0s .55s}
 .em-compose .em-composer{translate:0 0;visibility:visible;transition:translate .55s var(--ease)}
 .em-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;max-width:560px;width:100%;margin:0 auto}
 .em-bar span{font-size:11.5px;line-height:1.5;letter-spacing:.04em;color:var(--muted);text-align:center}
@@ -2300,7 +2300,8 @@ const EMAKI=(()=>{
 
   /* 画面の高さ（キーボードが出たら、その分だけ縮める） */
   const vv=window.visualViewport;
-  function fit(){ document.documentElement.style.setProperty("--emh",(vv?vv.height:innerHeight)+"px"); if(run&&vv&&vv.offsetTop) scrollTo(0,0); }
+  // iPhone はキーボードが出ても画面の枠が縮まず、見えている範囲だけが上へずれる。絵と入力欄を、見えている範囲の上端から並べる
+  function fit(){ const st=document.documentElement.style; st.setProperty("--emh",(vv?vv.height:innerHeight)+"px"); st.setProperty("--emy",(vv?Math.max(0,vv.offsetTop):0)+"px"); }
   if(vv){ vv.addEventListener("resize",fit); vv.addEventListener("scroll",fit); } addEventListener("resize",fit); fit();
   new ResizeObserver(()=>{ if(run) layout(cur); }).observe(box);
   /* 「楽しむ」タブが出ているあいだだけ描く */
