@@ -569,6 +569,7 @@ body:not(.em-compose) #emLine{display:none}
 .em-cols{position:absolute;inset:52px 12px calc(106px + env(safe-area-inset-bottom,0px)) 12px;padding:0 12px;-webkit-mask-image:linear-gradient(to left,#0000,#000 26px,#000 calc(100% - 26px),#0000);mask-image:linear-gradient(to left,#0000,#000 26px,#000 calc(100% - 26px),#0000);writing-mode:vertical-rl;overflow:hidden;font-family:var(--serif);font-size:15.5px;line-height:2.05;letter-spacing:.1em;color:#fff}
 .em-cols span{opacity:.3;transition:opacity .7s,text-shadow .7s}
 .em-cols span[data-gap]{margin-inline-end:.7em}
+.em-cols i{display:block;block-size:.8em}
 .em-cols span.done{opacity:.55}
 .em-cols span.on{opacity:1;text-shadow:0 0 18px rgb(255 236 200/.55)}
 .em-pull{position:fixed;z-index:6;left:50%;translate:-50% 0;bottom:calc(76px + env(safe-area-inset-bottom,0px));display:grid;justify-items:center;padding:14px 30px;border:0;background:none;color:#fff;font:500 11px/1.4 var(--body);letter-spacing:.2em;text-indent:.2em;text-shadow:0 1px 10px rgb(10 20 40/.6)}
@@ -2003,7 +2004,7 @@ function tapBingo(c){
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
 /* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
-const BUILD="1796854631";
+const BUILD="1796854704";
 if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
   if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
@@ -2413,12 +2414,16 @@ const EMAKI=(()=>{
   function nvFit(){ const cols=$("#emCols"); cols.style.paddingRight=""; let lo=1e9, hi=-1e9; for(const q of cols.children) for(const r of q.getClientRects()){ lo=Math.min(lo,r.left); hi=Math.max(hi,r.right); }
     const free=cols.clientWidth-24-(hi-lo); if(hi>lo&&free>8) cols.style.paddingRight=(12+free/2)+"px"; }
   function novel(){ const s=scenes[cur], cols=$("#emCols"), k=cur+":"+s.rev+":"+s.beats.map(b=>b.line).join("\n");
-    if(k!==nvKey){ nvKey=k; nvMap=[]; cols.textContent=""; let last=null, p=null; s.beats.forEach((b,i)=>{ if(b.line&&b.line!==last){ p=el("span",{textContent:b.line}); p._i=i; if(!/[。、」』！？!?…）)]$/.test(b.line)) p.dataset.gap=1; cols.append(p); last=b.line; } nvMap[i]=b.line?p:null; }); cols.scrollLeft=0; nvFit(); }
-    const p=nvMap[s.bi]||null; let seen=!!p; [...cols.children].forEach(q=>{ if(q===p) seen=false; q.className=q===p?"on":seen?"done":""; });
+    if(k!==nvKey){ nvKey=k; nvMap=[]; cols.textContent=""; let last=null, p=null, pos=0; const full=String(s.text||"");
+      s.beats.forEach((b,i)=>{ if(b.line&&b.line!==last){ p=el("span",{textContent:b.line}); p._i=i; cols.append(p); last=b.line;
+          // 元の文章でこの行のあとが改行なら、列を改める。空行（段落の切れ目）なら、さらに少し間をあける
+          const at=full.indexOf(b.line,pos), m=at<0?null:/^[ \t\u3000]*(\r?\n)([ \t\u3000]*\r?\n)?/.exec(full.slice(pos=at+b.line.length));
+          if(m) cols.append(el(m[2]?"i":"br")); else if(!/[。、」』！？!?…）)]$/.test(b.line)) p.dataset.gap=1; } nvMap[i]=b.line?p:null; }); cols.scrollLeft=0; nvFit(); }
+    const p=nvMap[s.bi]||null; let seen=!!p; [...cols.children].forEach(q=>{ if(q._i==null) return; if(q===p) seen=false; q.className=q===p?"on":seen?"done":""; });
     if(p){ const r=p.getClientRects()[0], cr=cols.getBoundingClientRect(); if(r) cols.scrollTo({left:Math.min(0,cols.scrollLeft+r.left+r.width/2-cr.left-cr.width/2),behavior:"smooth"}); } }
   /* 縦書きの行を押すと、その行まで巻き戻す・進める。左右に流す操作を邪魔しないよう、押した場所から行を探す */
   $("#emSc").addEventListener("click",e=>{ const s=scenes[cur], cols=$("#emCols"), r=cols.getBoundingClientRect(); if(!s||s.hold||draft||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top-10||e.clientY>r.bottom+10) return;
-    const p=[...cols.children].find(q=>[...q.getClientRects()].some(b=>e.clientX>=b.left-4&&e.clientX<=b.right+4&&e.clientY>=b.top-6&&e.clientY<=b.bottom+6)); if(!p) return;
+    const p=[...cols.children].find(q=>q._i!=null&&[...q.getClientRects()].some(b=>e.clientX>=b.left-4&&e.clientX<=b.right+4&&e.clientY>=b.top-6&&e.clientY<=b.bottom+6)); if(!p) return;
     s.bi=p._i; s.bt=0; });
   function mark(){ novel(); const ln=$("#emLine"), t=scenes[cur].beats[scenes[cur].bi].line; if(ln.textContent!==t){ ln.classList.add("out"); clearTimeout(lineT); lineT=setTimeout(()=>{ ln.textContent=t; ln.classList.remove("out"); },260); } }
   function setCur(n){ cur=n; const s=scenes[n]; if(!s.hold){ s.bi=0; s.bt=0; again(s); }
