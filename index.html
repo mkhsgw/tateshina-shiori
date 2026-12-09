@@ -2035,28 +2035,45 @@ const EMAKI=(()=>{
       return {line,time,snow,wind,tint:(m.warm>0?1:0)-(m.cold>0?1:0),f,sec:clamp(2.6+line.length*.07,3,7)}; });
   }
   const EMPTY=()=>({line:"",time:"day",snow:.1,wind:.08,tint:0,f:{},sec:4});
-  /* AI が返した拍を、絵が受け取れる形に整える */
+  /* AI が返した拍を、絵が受け取れる形に整える。
+     AI は決まった部品のほかに、自分で描いた部品（props: SVG のパス）、人物の姿勢（actors）、カメラの寄り（zoom）も返す。
+     描いた部品の定義は、先頭の拍の props に入れて持ち運ぶ。 */
+  const HEX=/^#[0-9a-fA-F]{6}$/, PATHRE=/^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]{1,900}$/, MOVES=["none","bob","sway","spin","pulse","shake","rise","fall","drift","flicker"];
+  const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const ANUM=["x","lean","head","arm1","arm2","crouch","hop","up","size"], num=(v,lo,hi,df)=>clamp(isFinite(+v)?+v:df,lo,hi);
+  function readProps(list){ const o=[];
+    (Array.isArray(list)?list:[]).slice(0,8).forEach(p=>{ const id=String(p&&p.id||"").slice(0,24); if(!id||o.some(q=>q.id===id)) return; const sh=[];
+      (Array.isArray(p.shapes)?p.shapes:[]).slice(0,10).forEach(q=>{ const dd=String(q&&q.d||""); if(!PATHRE.test(dd)) return; let path; try{ path=new Path2D(dd); }catch(e){ return; }
+        sh.push({path,fill:HEX.test(q.fill)?hex(q.fill):null,stroke:HEX.test(q.stroke)?hex(q.stroke):null,lw:num(q.lw,.5,14,3)}); });
+      if(sh.length) o.push({id,sh,glow:!!p.glow}); });
+    return o; }
   function fromAI(list){
-    return (Array.isArray(list)?list:[]).slice(0,12).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
-      return {line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2.5,8)}; });
+    list=Array.isArray(list)?list:[];
+    const out=list.slice(0,12).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
+      const o={line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2,8),zoom:num(b.zoom,1,2.6,1),focus:num(b.focus,-.5,.5,0)};
+      if(Array.isArray(b.actors)){ o.actors=[]; b.actors.slice(0,4).forEach(a=>{ const who=["a","b","c","d"].includes(a&&a.who)?a.who:"a"; if(o.actors.some(q=>q.who===who)) return;
+        o.actors.push({who,face:+a.face<0?-1:1,x:num(a.x,-.5,.5,0),lean:num(a.lean,-90,90,0),head:num(a.head,-45,45,0),arm1:num(a.arm1,-70,200,0),arm2:num(a.arm2,-70,200,0),crouch:num(a.crouch,0,1,0),hop:num(a.hop,0,1,0),up:num(a.up,0,90,0),size:num(a.size,.5,1.4,1)}); }); }
+      if(Array.isArray(b.show)) o.show=b.show.slice(0,10).map(q=>({id:String(q&&q.id||""),x:num(q.x,-.6,.6,0),y:num(q.y,0,1,0),size:num(q.size,3,200,20),move:MOVES.includes(q.move)?q.move:"none",front:!!q.front}));
+      return o; });
+    out.props=readProps(list[0]&&list[0].props); return out;
   }
 
   /* ---------- 場面 ---------- */
   function rng(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
   let seedN=7;
   function mk(title,text,seed){
-    const r=rng(seed==null?(seedN+=101):seed), s={title,text,seed:r(),vis:{},atm:{},nt:0,go:0,rest:0,bi:0,bt:0,hold:0,req:0,ai:null};
+    const r=rng(seed==null?(seedN+=101):seed), s={title,text,seed:r(),vis:{},atm:{},act:{},pv:{},cam:{z:1,f:0},props:[],nt:0,go:0,rest:0,bi:0,bt:0,hold:0,req:0,ai:null};
     s.stars=Array.from({length:70},()=>({x:r()-.5,y:r(),r:.5+r()*1.1,sp:.8+r()*2.4,ph:r()*6.28}));
     s.trees=Array.from({length:16},(_,i)=>({dx:(i+.2+r()*.6)/16-.5,h:26+r()*22,up:4+r()*9}));
     s.fore=Array.from({length:4},(_,i)=>({dx:[-.46,.44,-.14,.2][i]+(r()-.5)*.06,h:96+r()*46}));
     setBeats(s,localBeats(text),"local"); snap(s); return s;
   }
   function setBeats(s,beats,src){
-    s.beats=beats.length?beats:[EMPTY()]; s.src=src; s.any={}; s.beats.forEach(b=>THINGS.forEach(k=>{ if(b.f[k]) s.any[k]=true; }));
+    s.beats=beats.length?beats:[EMPTY()]; s.src=src; s.props=beats.props||[]; s.rig=s.beats.some(b=>b.actors); s.any={}; s.beats.forEach(b=>THINGS.forEach(k=>{ if(b.f[k]) s.any[k]=true; }));
     if(s.bi>=s.beats.length){ s.bi=s.beats.length-1; s.bt=0; } s.rev=(s.rev||0)+1;
   }
-  function snap(s){ const b=s.beats[s.bi=0]; s.bt=0; THINGS.forEach(k=>{ s.vis[k]=b.f[k]?1:0; }); COLS.forEach(k=>{ s.atm[k]=PAL[b.time][k].slice(); }); s.atm.snow=b.snow; s.atm.wind=b.wind; s.atm.tint=b.tint; s.nt=b.time==="night"?1:0; s.go=0; }
-  function again(s){ s.go=0; s.rest=0; s.vis.walk=s.vis.two=s.vis.one=0; }
+  function snap(s){ const b=s.beats[s.bi=0]; s.bt=0; THINGS.forEach(k=>{ s.vis[k]=b.f[k]?1:0; }); COLS.forEach(k=>{ s.atm[k]=PAL[b.time][k].slice(); }); s.atm.snow=b.snow; s.atm.wind=b.wind; s.atm.tint=b.tint; s.nt=b.time==="night"?1:0; s.go=0; s.act={}; s.pv={}; s.cam={z:1,f:0}; }
+  function again(s){ s.go=0; s.rest=0; s.vis.walk=s.vis.two=s.vis.one=0; s.act={}; s.pv={}; }
   /* 拍を進め、いまの拍へ向かって絵をゆっくり寄せる */
   function step(s,dt,active,now){
     const B=s.beats;
@@ -2068,6 +2085,20 @@ const EMAKI=(()=>{
     THINGS.forEach(key=>{ s.vis[key]+=((b.f[key]?1:0)-s.vis[key])*k; });
     COLS.forEach(key=>{ for(let n=0;n<3;n++) a[key][n]+=(P[key][n]-a[key][n])*ka; });
     a.snow+=(b.snow-a.snow)*ka; a.wind+=(b.wind-a.wind)*ka; a.tint+=(b.tint-a.tint)*ka; s.nt+=((b.time==="night"?1:0)-s.nt)*ka;
+    // 人物: 位置は歩く速さで、姿勢はなめらかに、いまの拍へ寄せる
+    const kp=1-Math.exp(-dt*3.4), want={}; (b.actors||[]).forEach(q=>{ want[q.who]=q; });
+    for(const w of ["a","b","c","d"]){ const tg=want[w]; let st=s.act[w];
+      if(!tg){ if(st){ st.al-=st.al*k; st.vx=0; if(st.al<.03) delete s.act[w]; } continue; }
+      if(!st) st=s.act[w]=Object.assign({},tg,{al:0,vx:0});
+      const ox=st.x, dx=tg.x-st.x, mv=dt*.13; st.x+=Math.abs(dx)<=mv?dx:Math.sign(dx)*mv;
+      for(const key of ANUM) if(key!=="x") st[key]+=(tg[key]-st[key])*kp;
+      st.vx=(st.x-ox)/Math.max(dt,.001); st.face=Math.abs(st.vx)>.02?Math.sign(st.vx):tg.face; st.al+=(1-st.al)*k; }
+    // AI が描いた部品
+    const seen={}, cnt={}; (b.show||[]).forEach(q=>{ const n=cnt[q.id]=(cnt[q.id]||0)+1, key=q.id+"#"+n; seen[key]=1; let st=s.pv[key];
+      if(!st) st=s.pv[key]={id:q.id,x:q.x,y:q.y,size:q.size,al:0,ph:n*1.7+q.x*9};
+      st.x+=(q.x-st.x)*kp; st.y+=(q.y-st.y)*kp; st.size+=(q.size-st.size)*kp; st.move=q.move; st.front=q.front; st.al+=(1-st.al)*k; });
+    for(const key in s.pv) if(!seen[key]){ const st=s.pv[key]; st.al-=st.al*k; if(st.al<.03) delete s.pv[key]; }
+    s.cam.z+=((b.zoom||1)-s.cam.z)*ka; s.cam.f+=((b.focus||0)-s.cam.f)*ka;
     if(b.f.walk){ s.go=Math.min(1,s.go+dt*.13); if(s.go>=1&&B.length===1&&(s.rest+=dt)>4) again(s); }
   }
   const scenes=[];
@@ -2119,6 +2150,41 @@ const EMAKI=(()=>{
     ctx.strokeStyle=rgb(scarf); ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x-3,y-15.2); ctx.lineTo(x+3,y-15.2); ctx.stroke();
   }
 
+  /* 関節で動く人物。足もとが (x,y)。+x を顔の向きにして描く */
+  const COAT={a:[[44,54,84],LAMP],b:[[132,58,62],[250,246,238]],c:[[58,96,86],[236,214,150]],d:[[116,92,140],[250,246,238]]};
+  function figure(x,y,a,who,t){
+    const [coat,scarf]=COAT[who]||COAT.a, col=rgb(coat), arm=rgb(mix(coat,WHITE,.2)), R=Math.PI/180;
+    const walking=Math.abs(a.vx)>.02, sw=walking?Math.sin(t*9)*2.2:0, hop=a.hop>.02?-Math.abs(Math.sin(t*5.5))*9*a.hop:0, cr=a.crouch, hip=-6+cr*3.4;
+    ctx.save(); ctx.translate(x,y-a.up+hop); ctx.scale(a.face*a.size,a.size); ctx.rotate(a.lean*.35*R); ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
+    [[-1.6,-sw],[1.6,sw]].forEach(([ox,q])=>{ ctx.moveTo(ox,hip+1); ctx.lineTo(ox+3.2*cr+q*.45,(hip+1)*.5); ctx.lineTo(ox+q-cr,0); }); ctx.stroke();
+    ctx.translate(0,hip); ctx.rotate(a.lean*.65*R);
+    const limb=(ang,c2)=>{ const g=(ang+(walking?sw*4:0))*R, ex=Math.sin(g)*7, ey=-8+Math.cos(g)*7; ctx.strokeStyle=c2; ctx.lineWidth=1.8; ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(ex,ey); ctx.stroke(); ctx.fillStyle="rgb(240 214 190)"; ctx.beginPath(); ctx.arc(ex,ey,1,0,6.283); ctx.fill(); };
+    limb(a.arm2,col);
+    ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-4.4,2); ctx.quadraticCurveTo(-4,-9,0,-10); ctx.quadraticCurveTo(4,-9,4.4,2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=rgb(scarf); ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(-3,-9.2); ctx.lineTo(3,-9.2); ctx.stroke();
+    limb(a.arm1,arm);
+    ctx.translate(0,-10); ctx.rotate(a.head*R);
+    ctx.fillStyle="rgb(240 214 190)"; ctx.beginPath(); ctx.arc(0,-2.6,3.1,0,6.283); ctx.fill();
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(0,-3.8,3.2,3.14,6.283); ctx.fill();
+    ctx.restore();
+  }
+  /* AI が描いた部品。100×100 の箱に描かれた絵を、底の中央を足もとにして置く */
+  function prop(def,px,py,st,W,t,A){
+    const z=st.size, ph=st.ph, one=(ox,oy,al)=>{ if(al<=.01) return; ctx.save(); ctx.globalAlpha=al; ctx.translate(px+ox,py+oy);
+        if(st.move==="sway") ctx.rotate(Math.sin(t*1.6+ph)*.12);
+        if(st.move==="spin"){ ctx.translate(0,-z/2); ctx.rotate(t*1.5+ph); ctx.translate(0,z/2); }
+        if(st.move==="pulse"){ const k=1+.12*Math.sin(t*4+ph); ctx.translate(0,-z/2); ctx.scale(k,k); ctx.translate(0,z/2); }
+        ctx.scale(z/100,z/100); ctx.translate(-50,-100); ctx.lineCap="round"; ctx.lineJoin="round";
+        if(def.glow){ ctx.shadowColor="rgb(255 214 140 / .9)"; ctx.shadowBlur=14; }
+        def.sh.forEach(q=>{ if(q.fill){ ctx.fillStyle=rgb(def.glow?q.fill:mix(q.fill,A.mn,.14)); ctx.fill(q.path); } if(q.stroke){ ctx.strokeStyle=rgb(def.glow?q.stroke:mix(q.stroke,A.mn,.14)); ctx.lineWidth=q.lw; ctx.stroke(q.path); } });
+        ctx.restore(); };
+    const al=st.al, m=st.move;
+    if(m==="rise"||m==="fall"){ for(let j=0;j<3;j++){ const u=(t*.3+ph+j/3)%1, far=z*2.6; one(Math.sin(u*6+j*2)*z*.3,m==="rise"?-u*far:-(1-u)*far,al*Math.min(1,u*6)*(1-u)); } }
+    else if(m==="drift"){ const u=(t*.035+ph*.13)%1; one((u-.5)*W*1.3-st.x*W,0,al*Math.min(1,u*8,(1-u)*8)); }
+    else one(m==="shake"?Math.sin(t*31+ph)*z*.03:0,m==="bob"?Math.sin(t*2+ph)*z*.07:0,m==="flicker"?al*(.72+.28*Math.sin(t*13+ph)):al);
+  }
+
   function frame(now){
     const t=now/1000, dt=Math.min(.05,t-lastT); lastT=t;
     ctx.setTransform(dpr*Z,0,0,dpr*Z,0,0); ctx.globalAlpha=1;
@@ -2132,6 +2198,10 @@ const EMAKI=(()=>{
     let k=scenes[i+1]?clamp((vc-scenes[i].xc)/(scenes[i+1].xc-scenes[i].xc),0,1):0; k=k*k*(3-2*k);
     const A={snow:lerp(a.snow,b.snow,k),wind:lerp(a.wind,b.wind,k),tint:lerp(a.tint,b.tint,k)};
     for(const key of COLS) A[key]=mix(a[key],b[key],k);
+    // カメラ: 寄るときは手前ほど大きく、空や遠い山は少しだけ大きくする
+    const ca=scenes[i].cam, cb2=(scenes[i+1]||scenes[i]).cam, cz=lerp(ca.z,cb2.z,k), cfx=vw/2+lerp(ca.f,cb2.f,k)*vw, cfy=H*.74;
+    const camTo=p=>{ ctx.setTransform(dpr*Z,0,0,dpr*Z,0,0); if(cz>1.004&&p){ const z=Math.pow(cz,p); ctx.translate(cfx,cfy); ctx.scale(z,z); ctx.translate(-cfx,-cfy); } };
+    camTo(.2);
 
     const g=ctx.createLinearGradient(0,0,0,H*.8); g.addColorStop(0,rgb(A.s0)); g.addColorStop(.62,rgb(A.s1)); g.addColorStop(1,rgb(A.s2)); ctx.fillStyle=g; ctx.fillRect(0,0,vw,H);
 
@@ -2154,7 +2224,7 @@ const EMAKI=(()=>{
       if(v.shoot>.3){ const ph=(t*.3+s.seed)%1; if(ph<.2){ const q=ph/.2, sx=X(s,.12)-vw*.1+q*150, sy=H*.1+q*56; const gr=ctx.createLinearGradient(sx,sy,sx-52,sy-20); gr.addColorStop(0,rgb(WHITE,p*v.shoot*(1-q*.6))); gr.addColorStop(1,rgb(WHITE,0)); ctx.strokeStyle=gr; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-52,sy-20); ctx.stroke(); } }
     });
 
-    ridge(c*.22,H*.56,H*.2,mix(A.mf,WHITE,.42),A.mf,.011);
+    camTo(.4); ridge(c*.22,H*.56,H*.2,mix(A.mf,WHITE,.42),A.mf,.011);
     // ロープウェイ
     scenes.forEach(s=>{ const p=pres(s)*s.vis.gondola; if(p<=.02) return; const x0=X(s,.4), x1=x0-vw*.48, y1=H*.6, x2=x0+vw*.48, y2=H*.2;
       ctx.strokeStyle=rgb(mix(A.mn,[20,24,36],.5),p*.75); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
@@ -2162,7 +2232,7 @@ const EMAKI=(()=>{
       [0,.5].forEach(o=>{ const u=(t*.045+o)%1, px=lerp(x1,x2,u), py=lerp(y1,y2,u), al=p*Math.min(1,u*8,(1-u)*8);
         ctx.strokeStyle=rgb([30,34,46],al); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,py+7); ctx.stroke();
         ctx.fillStyle=rgb(EMBER,al); ctx.beginPath(); ctx.roundRect(px-6,py+7,12,10,3); ctx.fill(); ctx.fillStyle=rgb([255,240,214],al); ctx.fillRect(px-4,py+9,8,3.4); }); });
-    ridge(c*.42+400,H*.665,H*.14,mix(A.mn,WHITE,.2),A.mn,.017);
+    camTo(.65); ridge(c*.42+400,H*.665,H*.14,mix(A.mn,WHITE,.2),A.mn,.017);
     // 列車
     scenes.forEach(s=>{ const p=pres(s)*s.vis.train; if(p<=.02) return; const L=168, span=s.W*.6+vw+L, ph=(t*.06+s.seed)%1, tx=X(s,.6)-span/2+ph*span-L/2, ty=H*.705;
       ctx.fillStyle=rgb([26,32,48],p); ctx.beginPath(); ctx.roundRect(tx,ty-9,L,9,[3,7,1,1]); ctx.fill();
@@ -2171,6 +2241,7 @@ const EMAKI=(()=>{
       ctx.fillStyle=rgb(WHITE,p*.9); ctx.beginPath(); ctx.arc(tx+L-2,ty-3,1.6,0,6.283); ctx.fill(); });
 
     // 雪原
+    camTo(1);
     ctx.beginPath(); ctx.moveTo(0,H); for(let x=0;x<=vw+6;x+=6) ctx.lineTo(x,gy(c+x)); ctx.lineTo(vw,H); ctx.closePath();
     const gg=ctx.createLinearGradient(0,H*.72,0,H); gg.addColorStop(0,rgb(A.gr)); gg.addColorStop(1,rgb(mix(A.gr,A.mn,.3))); ctx.fillStyle=gg; ctx.fill();
 
@@ -2233,11 +2304,17 @@ const EMAKI=(()=>{
         ctx.beginPath(); ctx.ellipse(x,y-12,10,4.6,0,0,6.283); ctx.fill(); ctx.beginPath(); ctx.ellipse(x+13.5*dir,y-21.5,3.4,2.2,-.3*dir,0,6.283); ctx.fill(); ctx.globalAlpha=1; }
       // ひと・足あと: 歩く拍のあいだだけ前へ進み、足あとは残る
       const vp=Math.max(v.two,v.one,v.walk);
-      if(vp>.02){ const N=16, stp=9, px0=sx0+(slot.people-(any.walk?.2:0))*W, px=px0+s.go*N*stp, two=v.two>.5;
+      if(vp>.02&&!s.rig){ const N=16, stp=9, px0=sx0+(slot.people-(any.walk?.2:0))*W, px=px0+s.go*N*stp, two=v.two>.5;
         ctx.globalAlpha=vp; ctx.fillStyle=rgb(mix(A.gr,A.mn,.55),.8);
         for(let j=0;j<Math.floor(s.go*N);j++){ const fx=px0+j*stp, fy=gy(c+fx)+5+(j%2?1.6:-1.6); ctx.beginPath(); ctx.ellipse(fx,fy,2.1,1.1,0,0,6.283); ctx.fill(); if(two){ ctx.beginPath(); ctx.ellipse(fx+3,fy+4,2.1,1.1,0,0,6.283); ctx.fill(); } }
         const sw=cb.f.walk&&s.go<1?Math.sin(t*9)*2:0, y=gy(c+px)+6;
         person(px,y,[44,54,84],LAMP,sw); if(v.two>.02){ ctx.globalAlpha=v.two; person(px+10,y+3,[132,58,62],[250,246,238],-sw); } ctx.globalAlpha=1; }
+      // AI が描いた部品と、関節で動く人物
+      const drawProps=front=>{ for(const key in s.pv){ const st=s.pv[key]; if(!!st.front!==front) continue; const def=s.props.find(q=>q.id===st.id); if(!def) continue;
+          const px=sx0+st.x*W, g0=gy(c+px)+6; prop(def,px,lerp(g0,12,st.y),st,W,t,A); } };
+      drawProps(false);
+      ["d","c","b","a"].forEach(w=>{ const st=s.act[w]; if(!st) return; const px=sx0+st.x*W; ctx.globalAlpha=st.al; figure(px,gy(c+px)+6+(w==="b"||w==="d"?2:0),st,w,t); ctx.globalAlpha=1; });
+      drawProps(true);
       // 霧: 地面のあたりを流れる
       if(v.mist>.02){ const pm=pres(s)*v.mist; for(let j=0;j<4;j++){ const mx=((t*(5+j*2)+j*vw*.45+s.seed*500)%(vw*1.8))-vw*.4, my=H*(.6+.055*j), rx=vw*(.42+.06*j);
           const gm=ctx.createRadialGradient(mx,my,0,mx,my,rx); gm.addColorStop(0,rgb(mix(A.gr,WHITE,.6),.3*pm)); gm.addColorStop(1,rgb(WHITE,0));
@@ -2249,6 +2326,7 @@ const EMAKI=(()=>{
     ctx.globalAlpha=1;
 
     // 雪
+    camTo(0);
     const cnt=Math.round(flakes.length*A.snow), dx=(c-lastC)/vw; lastC=c;
     ctx.fillStyle="rgb(255 255 255 / .88)";
     for(let j=0;j<flakes.length;j++){ const q=flakes[j]; q.y+=q.v*dt*(.1+.34*A.snow+.3*A.wind); q.x+=dt*(A.wind*.55*q.v+.012*Math.sin(t+j))-dx*.35*q.v;
@@ -2314,7 +2392,7 @@ const EMAKI=(()=>{
     if(API_URL&&SVER<10){ say("保存には、Google 側のスクリプトの更新が必要です"); return; }
     stopAI(); s.req++; posting=true; lock(true);
     let raw=s.raw&&s.ai&&s.ai.text===s.text?s.raw:null;
-    if(aiOn()){ try{ const j=await call(ask2(s,true)); if(fromAI(j.beats).length) raw=j.beats; }catch(e){} }   // 投稿のときは、全体を通して読み直した決定版にする
+    if(aiOn()){ try{ const j=await call(ask2(s,true)); if(fromAI(j.beats).length) raw=pack(j); }catch(e){} }   // 投稿のときは、全体を通して読み直した決定版にする
     const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:s.title.trim()||"無題",text:s.text.trim(),by:getMe()||"",at:"",beats:raw?JSON.stringify(raw):""};
     draft=null; posting=false; lock(false); compose(false);
     const add=()=>{ if(API_URL){ STORIES=STORIES.concat(t); sig=JSON.stringify(STORIES); } else store.set("stories",stories().concat(t)); build(); const n=scenes.findIndex(x=>x.id===t.id); if(n>=0){ layout(n); setCur(n); } };
@@ -2323,14 +2401,15 @@ const EMAKI=(()=>{
   /* ---------- AI: 書いているあいだは数秒ごとに読ませ、投稿で仕上げる ---------- */
   const aiOn=()=>!!(API_URL&&API_KEY&&SVER>=9&&!aiOff);
   const ask2=(s,final)=>({action:"direct",final,title:s.title,text:s.text,prev:scenes.filter(p=>p!==s&&!p.ph).slice(-2).map(p=>({title:p.title,text:p.text.slice(-240)}))});
+  const pack=j=>{ if(Array.isArray(j.beats)&&j.beats[0]&&Array.isArray(j.props)) j.beats[0].props=j.props; return j.beats; };
   function stopAI(){ clearTimeout(idleT); clearTimeout(maxT); maxT=0; }
   function plan(s){ if(!aiOn()) return; clearTimeout(idleT); idleT=setTimeout(()=>fire(s),1200); if(!maxT) maxT=setTimeout(()=>fire(s),4000); }   // 手が止まって1.2秒、打ち続けていても4秒ごと
   function fire(s){ stopAI(); if(s!==draft||s.text===s.sent) return; if(s.busy){ s.dirty=true; return; } ask(s); }
   async function ask(s){ const text=s.text, my=++s.req; if(text.trim().length<8) return; s.busy=true; s.sent=text;
     try{ const j=await call(ask2(s,false)); if(my!==s.req||s!==draft) return;
-      const beats=fromAI(j.beats); if(!beats.length) throw new Error("empty");
+      pack(j); const beats=fromAI(j.beats); if(!beats.length) throw new Error("empty");
       s.ai={text,beats}; s.raw=j.beats;
-      if(s.text===text) setBeats(s,beats,"ai"); else if(s.text.startsWith(text)){ const more=localBeats(s.text.slice(text.length),beats[beats.length-1]); setBeats(s,beats.concat(more),more.length?"mix":"ai"); }
+      if(s.text===text) setBeats(s,beats,"ai"); else if(s.text.startsWith(text)){ const last=beats[beats.length-1], more=localBeats(s.text.slice(text.length),last).map(b=>Object.assign(b,{actors:last.actors,show:last.show,zoom:last.zoom,focus:last.focus})), all=beats.concat(more); all.props=beats.props; setBeats(s,all,more.length?"mix":"ai"); }
       if(!s.hold){ s.bi=0; s.bt=0; again(s); }
     }catch(e){ if(e&&(e.message==="nokey"||e.message==="limit")) aiOff=true; }
     finally{ s.busy=false; if(s.dirty){ s.dirty=false; if(s===draft) plan(s); } } }
