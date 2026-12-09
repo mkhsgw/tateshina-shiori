@@ -2362,7 +2362,7 @@ const EMAKI=(()=>{
   }
   function apply(l){ const g=JSON.stringify(l||[]); if(g===sig) return; sig=g; STORIES=l||[]; build(); }
   /* 文章の一覧。押した文章が選ばれ、その下に「編集」「描きなおす」「消す」が出る */
-  let selId="", redoId="", failId="";
+  let selId="", failId=""; const redoing=new Set();
   function fill(){ const box2=$("#emTexts"); box2.textContent=""; const L=stories(), old=API_URL&&SVER<13;
     L.forEach((t,i)=>{ const on=selId===t.id, open=el("button",{type:"button",className:"em-item"},el("i",{textContent:String(i+1).padStart(2,"0")}),el("b",{textContent:t.title}),el("small",{textContent:t.by||""}),el("p",{textContent:t.text}));
       open.setAttribute("aria-pressed",on?"true":"false");
@@ -2371,8 +2371,8 @@ const EMAKI=(()=>{
       if(on){
         const ed=el("button",{type:"button",className:"em-act",textContent:"編集"});
         ed.addEventListener("click",()=>{ if(old){ ed.textContent="スクリプトの更新が必要です"; return; } edit(t); });
-        const re=el("button",{type:"button",className:"em-act"+(redoId===t.id?" wait":""),textContent:failId===t.id?"いまは描けません":"描きなおす"});
-        re.addEventListener("click",()=>{ if(old){ re.textContent="スクリプトの更新が必要です"; return; } redo(t); });
+        const re=el("button",{type:"button",className:"em-act"+(redoing.has(t.id)?" wait":""),textContent:failId===t.id?"いまは描けません":"描きなおす"});
+        re.addEventListener("click",()=>{ if(old){ re.textContent="スクリプトの更新が必要です"; return; } redo(t.id); });
         const del=el("button",{type:"button",className:"em-act",textContent:armId===t.id?"もう一度押すと消えます":"消す"});
         del.addEventListener("click",()=>{ if(API_URL&&SVER<10){ del.textContent="スクリプトの更新が必要です"; return; }
           if(armId!==t.id){ armId=t.id; clearTimeout(armT); armT=setTimeout(()=>{ armId=""; fill(); },3000); fill(); return; }
@@ -2381,23 +2381,23 @@ const EMAKI=(()=>{
         li.append(el("div",{className:"em-acts"},ed,re,del)); }
       box2.append(li); }); }
   /* 保存済みの場面を書き換えて、絵巻を作り直す */
-  function change(id,up){ const L=stories().map(x=>x.id===id?Object.assign({},x,up):x);
+  function change(id,up,jump){ const L=stories().map(x=>x.id===id?Object.assign({},x,up):x);
     if(API_URL){ STORIES=L; sig=JSON.stringify(L); } else store.set("stories",L);
-    build(); if(!draft){ const n=scenes.findIndex(x=>x.id===id); if(n>=0){ layout(n); setCur(n); } } }
+    build(); if(jump&&!draft){ const n=scenes.findIndex(x=>x.id===id); if(n>=0){ layout(n); setCur(n); } } }
   /* 編集: 書く画面に、いまの題と本文を入れて開く */
   function edit(t){ if((API_URL&&!getMe())||draft) return; sheet(false); backTo=cur;
     const s=mk(t.title,t.text,hash(t.id)); s.by=t.by||""; s.editId=t.id; s.sent=t.text; let raw=null; try{ raw=t.beats?JSON.parse(t.beats):null; }catch(e){}
     const b=raw?fromAI(raw):[]; if(b.length){ setBeats(s,b,"ai"); snap(s); s.ai={text:t.text,beats:b}; s.raw=raw; }
     draft=s; txt.value=t.text; ttl.value=t.title; say(""); build(); compose(true); setTimeout(()=>txt.focus({preventScroll:true}),500); }
   /* 描きなおす: 同じ文章を、AI にもう一度はじめから描かせる */
-  async function redo(t){ if(redoId) return;
-    const fail=()=>{ redoId=""; failId=t.id; fill(); setTimeout(()=>{ failId=""; if(body.classList.contains("em-open")) fill(); },2600); };
-    if(!aiOn()) return fail();
-    redoId=t.id; fill(); const L=stories(), i=L.findIndex(x=>x.id===t.id); let raw=null;
+  async function redo(id,quiet){ if(redoing.has(id)) return;
+    const open=()=>body.classList.contains("em-open"), fail=()=>{ redoing.delete(id); if(quiet) return; failId=id; if(open()) fill(); setTimeout(()=>{ failId=""; if(open()) fill(); },2600); };
+    const L=stories(), i=L.findIndex(x=>x.id===id), t=L[i]; if(!t) return; if(!aiOn()) return fail();
+    redoing.add(id); if(open()) fill(); let raw=null;
     try{ const j=await call({action:"direct",final:true,title:t.title,text:t.text,prev:L.slice(Math.max(0,i-2),i).map(p=>({title:p.title,text:String(p.text).slice(-240)}))},120000); if(fromAI(j.beats).length) raw=pack(j); }
     catch(e){ if(e&&(e.message==="nokey"||e.message==="limit")) aiOff=true; }
-    if(!raw) return fail();
-    redoId=""; const up={beats:JSON.stringify(raw)}; if(API_URL) write({action:"editStory",id:t.id,...up},()=>change(t.id,up)); else change(t.id,up); }
+    const now=stories().find(x=>x.id===id); if(!raw||!now||now.text!==t.text) return fail();   // 待っているあいだに消されたり書き換えられたりしたら、当てはめない
+    redoing.delete(id); const up={beats:JSON.stringify(raw)}; if(API_URL) write({action:"editStory",id,...up},()=>change(id,up)); else change(id,up); }
   function sheet(on){ if(on){ selId=(scenes[cur]&&scenes[cur].id)||""; armId=""; fill(); } body.classList.toggle("em-open",on); }
   $("#emPull").addEventListener("click",()=>sheet(true)); $("#emGrip").addEventListener("click",()=>sheet(false)); $("#emShade").addEventListener("click",()=>sheet(false));
   /* 絵を上へひっぱると一覧が出る。マウスでは左右に引いて場面を変える */
@@ -2422,14 +2422,15 @@ const EMAKI=(()=>{
   ttl.addEventListener("input",()=>{ if(draft){ draft.title=ttl.value; $("#emTtl").textContent=ttl.value; } });
   $("#emPost").addEventListener("click",async()=>{ const s=draft; if(!s||posting) return; if(!s.text.trim()){ txt.focus(); return; }
     if(API_URL&&SVER<(s.editId?13:10)){ say("保存には、Google 側のスクリプトの更新が必要です"); return; }
-    stopAI(); s.req++; posting=true; lock(true);
+    stopAI(); s.req++;
+    const later=!API_URL||SVER>=13;   // 古いスクリプトは差し替えができないので、仕上げを待ってから保存する
     let raw=s.raw&&s.ai&&s.ai.text===s.text?s.raw:null;
-    if(aiOn()){ try{ const j=await call(ask2(s,true),120000); if(fromAI(j.beats).length) raw=pack(j); }catch(e){} }   // 投稿のときは、全体を通して読み直した決定版にする
+    if(!later&&aiOn()){ posting=true; lock(true); try{ const j=await call(ask2(s,true),120000); if(fromAI(j.beats).length) raw=pack(j); }catch(e){} }
     const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:s.title.trim()||"無題",text:s.text.trim(),by:getMe()||"",at:"",beats:raw?JSON.stringify(raw):""};
     draft=null; posting=false; lock(false); compose(false);
-    if(s.editId){ const up={title:t.title,text:t.text,beats:t.beats}; if(API_URL) write({action:"editStory",id:s.editId,...up},()=>change(s.editId,up)); else change(s.editId,up); return; }
+    if(s.editId){ const up={title:t.title,text:t.text,beats:t.beats}; if(API_URL) write({action:"editStory",id:s.editId,...up},()=>change(s.editId,up,true)); else change(s.editId,up,true); redo(s.editId,true); return; }
     const add=()=>{ if(API_URL){ STORIES=STORIES.concat(t); sig=JSON.stringify(STORIES); } else store.set("stories",stories().concat(t)); build(); const n=scenes.findIndex(x=>x.id===t.id); if(n>=0){ layout(n); setCur(n); } };
-    if(API_URL) write({action:"addStory",...t},add); else add(); });
+    if(API_URL) write({action:"addStory",...t},add); else add(); if(later) redo(t.id,true); });
 
   /* ---------- AI: 書いているあいだは数秒ごとに読ませ、投稿で仕上げる ---------- */
   const aiOn=()=>!!(API_URL&&API_KEY&&SVER>=9&&!aiOff);
