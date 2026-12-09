@@ -538,6 +538,62 @@ fieldset.for legend{font-family:var(--serif);font-weight:600;font-size:14px;lett
 .spin{width:44px;aspect-ratio:1;border-radius:50%;border:1px solid rgb(255 255 255/.25);border-top-color:var(--lamp);animation:spin .9s linear infinite}
 @keyframes spin{to{rotate:360deg}}
 
+/* ---- 楽しむ: ふたりの絵巻 ---- */
+:root{--emh:100svh;--emtop:36}
+html.em-on,html.em-on body{overflow:hidden;overscroll-behavior:none}
+html.em-on footer{display:none}
+.em{position:fixed;inset:0 0 auto 0;z-index:5;height:var(--emh);background:#0b101c;overflow:hidden;transition:height .55s var(--ease)}
+.em-compose .em{height:calc(var(--emh)*var(--emtop)/100);z-index:1690}
+.em canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.em::after{content:"";position:absolute;inset:auto 0 0 0;height:26%;background:linear-gradient(#0b101c00,#0b101c8c);pointer-events:none}
+.em-compose .em::after{height:60%}
+.em-sc{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab;outline:0}
+.em-sc::-webkit-scrollbar{display:none}
+.em-compose .em-sc{overflow:hidden;cursor:default}
+.em-track{display:flex;height:100%}
+.em-track i{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.em-cap{position:absolute;z-index:1;left:var(--pad);right:var(--pad);pointer-events:none;color:#fff;text-shadow:0 1px 14px rgb(10 20 40/.6)}
+.em-cap.top{top:calc(18px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-family:var(--latin);font-style:italic;font-size:15px;line-height:1.4;letter-spacing:.1em}
+.em-cap.top small{font-family:var(--body);font-style:normal;font-size:11.5px;letter-spacing:.14em;opacity:.85}
+.em-cap.bottom{top:calc(54px + env(safe-area-inset-top,0px));display:grid;gap:6px}
+.em-compose .em-cap.bottom{top:auto;bottom:14px}
+#emTtl{font-family:var(--serif);font-weight:600;font-size:24px;line-height:1.4;letter-spacing:.14em;min-height:1.4em}
+.em-compose #emTtl{font-size:19px}
+#emLine{font-family:var(--serif);font-size:14px;line-height:1.7;letter-spacing:.06em;min-height:1.7em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;opacity:.95;transition:opacity .45s}
+.em-compose #emLine{-webkit-line-clamp:1;font-size:13px}
+#emLine.out{opacity:0}
+.em-pull{position:fixed;z-index:6;left:50%;translate:-50% 0;bottom:calc(74px + env(safe-area-inset-bottom,0px));display:grid;justify-items:center;gap:6px;padding:10px 26px 6px;border:0;background:none;color:#fff;font:500 11px/1.4 var(--body);letter-spacing:.2em;text-indent:.2em;text-shadow:0 1px 10px rgb(10 20 40/.6)}
+.em-pull i{width:38px;height:4px;border-radius:9px;background:#fffc}
+.em-compose .em-pull,.em-compose #emAdd,.em-open .em-pull,.em-open #emAdd{opacity:0;pointer-events:none}
+.em-shade{position:fixed;inset:0;z-index:1590;background:#0b101c66;opacity:0;pointer-events:none;transition:opacity .4s}
+.em-sheet{position:fixed;z-index:1600;inset:auto 0 0 0;height:min(82%,calc(var(--emh) - 70px));max-width:560px;margin:0 auto;background:var(--bg);border-radius:26px 26px 0 0;display:grid;grid-template-rows:auto minmax(0,1fr);translate:0 104%;visibility:hidden;transition:translate .55s var(--ease),visibility 0s .55s;box-shadow:0 -20px 50px -20px rgb(10 16 28/.6)}
+.em-open .em-sheet{translate:0 0;visibility:visible;transition:translate .55s var(--ease)} .em-open .em-shade{opacity:1;pointer-events:auto}
+.em-grip{display:grid;justify-items:center;gap:10px;padding:12px 0;width:100%;border:0;background:none;color:var(--ink);touch-action:none;cursor:grab}
+.em-grip i{width:38px;height:4px;border-radius:9px;background:var(--line-2)}
+.em-grip b{font-family:var(--serif);font-weight:600;font-size:15px;line-height:1.4;letter-spacing:.24em;text-indent:.24em}
+.em-body{overflow-y:auto;overscroll-behavior:contain;padding:4px var(--pad) calc(28px + env(safe-area-inset-bottom,0px))}
+.em-texts{display:grid;gap:12px;padding:0;margin:0;list-style:none}
+.em-texts li{display:grid;background:var(--card);border:1px solid var(--line);border-radius:20px;transition:border-color .3s}
+.em-texts li.on{border-color:var(--lamp-deep)}
+.em-texts li.em-none{border:0;background:none;text-align:center;color:var(--muted);font-size:13px;padding:34px 0}
+.em-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:4px 12px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:16px 18px 6px;font:inherit}
+.em-item i{font-family:var(--latin);font-size:17px;line-height:1.5;color:var(--lamp-deep)}
+.em-item b{font-family:var(--serif);font-weight:600;font-size:16px;letter-spacing:.12em;line-height:1.6;overflow-wrap:anywhere}
+.em-item small{font-size:11.5px;color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+.em-item p{grid-column:2/-1;margin:0;font-family:var(--serif);font-size:14.5px;line-height:2;letter-spacing:.04em;white-space:pre-wrap;overflow-wrap:anywhere;color:color-mix(in oklch,var(--ink) 82%,var(--bg))}
+.em-del{justify-self:end;border:0;background:none;color:var(--muted);font:400 12px/1.4 var(--body);letter-spacing:.08em;padding:8px 18px 14px}
+.em-composer{position:fixed;z-index:1700;inset:auto 0 0 0;height:calc(var(--emh)*(100 - var(--emtop))/100);background:var(--bg);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:10px var(--pad) calc(12px + env(safe-area-inset-bottom,0px));translate:0 104%;visibility:hidden;transition:translate .55s var(--ease),visibility 0s .55s}
+.em-compose .em-composer{translate:0 0;visibility:visible;transition:translate .55s var(--ease)}
+.em-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;max-width:560px;width:100%;margin:0 auto}
+.em-bar span{font-size:11.5px;line-height:1.5;letter-spacing:.04em;color:var(--muted);text-align:center}
+.em-btn{border:0;font-family:var(--serif);font-weight:600;font-size:14px;line-height:1.4;letter-spacing:.14em;text-indent:.14em;border-radius:999px;padding:11px 20px;background:var(--ink);color:var(--bg);transition:opacity .3s,scale .2s}
+.em-btn.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+.em-btn:active{scale:.97} .em-btn:disabled{opacity:.45}
+.em-composer :is(input,textarea){font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line-2);border-radius:16px;padding:12px 14px;width:100%;max-width:560px;margin:0 auto;display:block;outline:0;font-family:var(--serif);font-size:16px;transition:border-color .3s,box-shadow .3s}
+.em-composer input{font-weight:600;letter-spacing:.08em}
+.em-composer textarea{line-height:2;letter-spacing:.04em;resize:none;height:100%;min-height:0}
+.em-composer :is(input,textarea):focus{border-color:var(--lamp-deep);box-shadow:0 0 0 3px color-mix(in oklch,var(--lamp) 30%,#0000)}
+
 /* ---- 追加ボタン ---- */
 .fab{position:fixed;z-index:1400;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(90px + env(safe-area-inset-bottom,0px));width:50px;height:50px;border-radius:50%;
   background:var(--lamp);color:#0000;border:0;box-shadow:0 14px 30px -10px color-mix(in oklch,var(--lamp-deep) 80%,#0000),0 2px 4px rgb(20 30 50/.15);font-size:0;display:grid;place-items:center;transition:scale .3s var(--ease),rotate .4s var(--ease)}
@@ -710,10 +766,26 @@ footer{color:var(--faint);font-size:11px;letter-spacing:.1em;padding-block:28px 
     </div>
   </div></section>
 
-  <section class="tab" id="tab-fun" hidden><div class="wrap">
-    <h2 data-en="Coming soon">楽しむ</h2>
-    <div class="empty">準備中です</div>
-  </div></section>
+  <section class="tab" id="tab-fun" hidden>
+    <div class="em" id="emBox">
+      <div class="em-sc" id="emSc" tabindex="0" aria-label="絵巻。左右に流すと場面が変わります"><div class="em-track" id="emTrack"></div></div>
+      <canvas id="emCv" aria-hidden="true"></canvas>
+      <div class="em-cap top"><span id="emNo"></span><small id="emBy"></small></div>
+      <div class="em-cap bottom"><div id="emTtl"></div><div id="emLine"></div></div>
+    </div>
+    <button class="em-pull" id="emPull" type="button"><i></i>文章</button>
+    <button class="fab" id="emAdd" type="button" aria-label="場面を書く">＋</button>
+    <div class="em-shade" id="emShade"></div>
+    <div class="em-sheet" id="emSheet" role="dialog" aria-label="文章の一覧">
+      <button class="em-grip" id="emGrip" type="button" aria-label="閉じる"><i></i><b>文章</b></button>
+      <div class="em-body"><ol class="em-texts" id="emTexts"></ol></div>
+    </div>
+    <div class="em-composer" id="emComposer">
+      <div class="em-bar"><button class="em-btn ghost" id="emBack" type="button">戻る</button><span id="emSt" aria-live="polite"></span><button class="em-btn" id="emPost" type="button">投稿する</button></div>
+      <input id="emTitle" maxlength="20" autocomplete="off" placeholder="場面の名前" aria-label="場面の名前">
+      <textarea id="emText" maxlength="1500" placeholder="ここに書くと、上の絵が物語の順に動きます。" aria-label="小説"></textarea>
+    </div>
+  </section>
 
   <section class="tab" id="tab-tools" hidden><div class="wrap">
     <h2 data-en="Budget">旅の費用</h2>
@@ -903,7 +975,7 @@ function showTab(name, ev){
     document.querySelectorAll(".bar button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===name));
     if(name==="map"){ initMap(); setTimeout(()=>map&&map.invalidateSize(),50); }
     window.scrollTo(0,0);
-    store.set("tab",name);
+    store.set("tab",name); EMAKI.show(name==="fun");
   };
   if(ev&&ev.clientX) document.documentElement.style.setProperty("--vx",ev.clientX+"px");
   if(document.startViewTransition && !calm.matches) { const t=document.startViewTransition(go); t.ready.catch(()=>{}); t.finished.catch(()=>{}); } else go();
@@ -1368,6 +1440,7 @@ function applyState(j){
   if(p!==sigP){ sigP=p; renderSpots(); renderPhotos(); renderPlan(); }
   if(j.locs){ const l=JSON.stringify(j.locs); if(l!==sigL){ sigL=l; LOCS=j.locs; } }
   { const v=JSON.stringify([j.cands,j.votes,j.drive]); if(v!==sigV){ sigV=v; CANDS=j.cands||[]; VOTES=j.votes||[]; DRIVE={}; (j.drive||[]).forEach(x=>{ DRIVE[x[0]+">"+x[1]]=x[2]; }); renderPlan(); if($("#slotDlg").open) renderSlot(); } }
+  EMAKI.apply(j.stories);
   { const b=JSON.stringify(j.bingo||[]); if(b!==sigB){ sigB=b; BINGO=j.bingo||[]; renderBingo(); } }
   renderShared(); renderNow(); drawMembers();
 }
@@ -1910,12 +1983,338 @@ function tapBingo(c){
   write({action:"bingo",id:c.id,on:on,by:who},()=>{ sigB=""; c.by=on?who:""; renderBingo(); });
 }
 
+/* ---------- 楽しむ: ふたりの絵巻 ----------
+   旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
+   書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
+const EMAKI=(()=>{
+  const cv=$("#emCv"), ctx=cv.getContext("2d"), sc=$("#emSc"), track=$("#emTrack"), box=$("#emBox");
+
+  /* ---------- 絵の部品 ---------- */
+  const THINGS=["stars","moon","shoot","train","gondola","steam","water","birch","forest","cabin","smoke","walk","two","one","deer","lights"];
+  const NAME={stars:"星",moon:"月",shoot:"流れ星",train:"列車",gondola:"ゴンドラ",steam:"湯けむり",water:"水面",birch:"白樺",forest:"森",cabin:"灯",smoke:"煙",walk:"歩く",two:"ふたり",one:"ひとり",deer:"鹿",lights:"イルミネーション"};
+  const TIMES={night:"夜",dawn:"朝",day:"昼",dusk:"夕暮れ"};
+  const PAL={
+    night:{s0:[10,17,32],s1:[21,36,59],s2:[46,71,99],mf:[40,58,88],mn:[22,34,58],gr:[150,170,202]},
+    dawn:{s0:[62,78,120],s1:[201,150,165],s2:[248,214,188],mf:[150,156,188],mn:[98,108,146],gr:[244,234,238]},
+    day:{s0:[58,108,164],s1:[134,176,214],s2:[222,234,245],mf:[164,188,212],mn:[112,144,180],gr:[250,252,255]},
+    dusk:{s0:[40,50,94],s1:[166,100,124],s2:[242,182,126],mf:[112,100,140],mn:[66,62,100],gr:[236,222,230]},
+  };
+  const COLS=["s0","s1","s2","mf","mn","gr"];
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+  /* ---------- AI なしの演出: 文ごとに読んで、順番に並べる ---------- */
+  const KW=[
+    ["blizz",/吹雪|大雪/],["snow",/雪/],["heavy",/しんしん|降りしき|降り積/],["wind",/風/],
+    ["dawn",/朝|夜明け|明け方|日の出/],["day",/昼|青空|晴れ|快晴|午後/],["dusk",/夕|茜|たそがれ|黄昏|日暮れ|日が沈/],["night",/夜(?!明け)|真夜中|深夜/],
+    ["shoot",/流れ星|流星/],["stars",/星/],["moon",/(?:^|[^0-9０-９一二三四五六七八九十])月(?![曜日])/],
+    ["train",/列車|電車|あずさ|特急|車窓|線路|駅/],["gondola",/ゴンドラ|ロープウェイ|ロープウエイ/],
+    ["steam",/湯|温泉|露天|風呂/],["water",/池|湖|水面|ほとり/],
+    ["birch",/白樺/],["forest",/森|林|木立|木々/],
+    ["cabin",/灯|明かり|あかり|小屋|(?:^|[^新])宿|山荘|暖炉|ストーブ|ランプ/],["smoke",/煙|暖炉|ストーブ|薪/],
+    ["walk",/歩|足あと|足跡|散歩/],["two",/ふたり|二人|手をつな|彼女|彼と|きみ|君/],["one",/ひとり|一人/],
+    ["deer",/鹿/],["lights",/イルミ|クリスマス|ツリー|電飾/],
+    ["warm",/笑|うれし|嬉し|楽し|幸せ|しあわせ|あたたか|温か|好き|ぬく/],["cold",/寒|冷た|凍|さみし|寂し|静か|しんと/],
+  ];
+  const NEG=/な(い|かっ|く)|やん|止ん|消え|去っ/;                       // 言葉のすぐ後ろにあれば打ち消しとみなす
+  const STAY=new Set(["train","gondola","stars","moon","steam","water","birch","forest","cabin","smoke","two","one","lights"]);   // いちど出たら場面に残るもの
+  function localBeats(text,from){
+    const parts=(text.match(/[^。！？!?\n]+[。！？!?\n]*/g)||[]).map(x=>x.trim()).filter(Boolean);
+    const read=p=>{ const m={}; KW.forEach(([k,re])=>{ const r=re.exec(p); m[k]=r?(NEG.test(p.slice(r.index+r[0].length,r.index+r[0].length+11))?-1:1):0; }); return m; };
+    const timeOf=m=>(m.night>0||m.stars>0||m.moon>0||m.shoot>0)?"night":m.dusk>0?"dusk":m.dawn>0?"dawn":m.day>0?"day":"";
+    const ms=parts.map(read);
+    let time=from?from.time:(ms.map(timeOf).find(Boolean)||"day"), snow=from?from.snow:.1, wind=from?from.wind:.08;
+    const keep={}; if(from) STAY.forEach(k=>{ keep[k]=!!from.f[k]; });
+    return parts.map((line,i)=>{ const m=ms[i]; time=timeOf(m)||time;
+      if(m.blizz>0){ snow=1; wind=1; } else { if(m.heavy>0) snow=.75; else if(m.snow>0&&snow<.5) snow=.5; if(m.wind>0&&wind<.55) wind=.55; }
+      if(m.snow<0||m.blizz<0) snow=0; if(m.wind<0) wind=.04;
+      const f={}; THINGS.forEach(k=>{ if(STAY.has(k)){ if(m[k]>0) keep[k]=true; if(m[k]<0) keep[k]=false; f[k]=!!keep[k]; } else f[k]=m[k]>0; });
+      if(f.two) f.one=keep.one=false;
+      return {line,time,snow,wind,tint:(m.warm>0?1:0)-(m.cold>0?1:0),f,sec:clamp(2.6+line.length*.07,3,7)}; });
+  }
+  const EMPTY=()=>({line:"",time:"day",snow:.1,wind:.08,tint:0,f:{},sec:4});
+  /* AI が返した拍を、絵が受け取れる形に整える */
+  function fromAI(list){
+    return (Array.isArray(list)?list:[]).slice(0,12).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
+      return {line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2.5,8)}; });
+  }
+
+  /* ---------- 場面 ---------- */
+  function rng(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  let seedN=7;
+  function mk(title,text,seed){
+    const r=rng(seed==null?(seedN+=101):seed), s={title,text,seed:r(),vis:{},atm:{},nt:0,go:0,rest:0,bi:0,bt:0,hold:0,req:0,ai:null};
+    s.stars=Array.from({length:70},()=>({x:r()-.5,y:r(),r:.5+r()*1.1,sp:.8+r()*2.4,ph:r()*6.28}));
+    s.trees=Array.from({length:16},(_,i)=>({dx:(i+.2+r()*.6)/16-.5,h:26+r()*22,up:4+r()*9}));
+    s.fore=Array.from({length:4},(_,i)=>({dx:[-.46,.44,-.14,.2][i]+(r()-.5)*.06,h:96+r()*46}));
+    setBeats(s,localBeats(text),"local"); snap(s); return s;
+  }
+  function setBeats(s,beats,src){
+    s.beats=beats.length?beats:[EMPTY()]; s.src=src; s.any={}; s.beats.forEach(b=>THINGS.forEach(k=>{ if(b.f[k]) s.any[k]=true; }));
+    if(s.bi>=s.beats.length){ s.bi=s.beats.length-1; s.bt=0; } s.rev=(s.rev||0)+1;
+  }
+  function snap(s){ const b=s.beats[s.bi=0]; s.bt=0; THINGS.forEach(k=>{ s.vis[k]=b.f[k]?1:0; }); COLS.forEach(k=>{ s.atm[k]=PAL[b.time][k].slice(); }); s.atm.snow=b.snow; s.atm.wind=b.wind; s.atm.tint=b.tint; s.nt=b.time==="night"?1:0; s.go=0; }
+  function again(s){ s.go=0; s.rest=0; s.vis.walk=s.vis.two=s.vis.one=0; }
+  /* 拍を進め、いまの拍へ向かって絵をゆっくり寄せる */
+  function step(s,dt,active,now){
+    const B=s.beats;
+    if(active){
+      if(s.hold){ if(now<s.hold){ s.bi=B.length-1; s.bt=0; } else { s.hold=0; s.bi=0; s.bt=0; again(s); } }   // 書いているあいだは、いま書いている一文の絵で止める
+      else { s.bt+=dt; const last=s.bi===B.length-1; if(B.length>1&&s.bt>B[s.bi].sec+(last?2.4:0)){ s.bi=last?0:s.bi+1; s.bt=0; if(last) again(s); } }
+    }
+    const b=B[s.bi], k=1-Math.exp(-dt*2.4), ka=1-Math.exp(-dt*1.3), P=PAL[b.time], a=s.atm;
+    THINGS.forEach(key=>{ s.vis[key]+=((b.f[key]?1:0)-s.vis[key])*k; });
+    COLS.forEach(key=>{ for(let n=0;n<3;n++) a[key][n]+=(P[key][n]-a[key][n])*ka; });
+    a.snow+=(b.snow-a.snow)*ka; a.wind+=(b.wind-a.wind)*ka; a.tint+=(b.tint-a.tint)*ka; s.nt+=((b.time==="night"?1:0)-s.nt)*ka;
+    if(b.f.walk){ s.go=Math.min(1,s.go+dt*.13); if(s.go>=1&&B.length===1&&(s.rest+=dt)>4) again(s); }
+  }
+  const scenes=[];
+  let cur=0, vw=375, H=300, dpr=1, padL=0, Z=1;   // Z: 舞台が高いときは絵ごと大きくする
+
+  function layout(keep){
+    const cw=box.clientWidth, ch=box.clientHeight; if(!cw||!ch) return;
+    Z=Math.max(1,Math.min(ch/325,cw/300)); vw=cw/Z; H=ch/Z; dpr=Math.min(2.5,devicePixelRatio||1);
+    const w=Math.round(cw*dpr), h=Math.round(ch*dpr); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
+    scenes.forEach((s,i)=>{ s.W=vw; s.xc=(i+.5)*vw; });      // 1場面が、ちょうど1画面
+    while(track.children.length>scenes.length) track.lastChild.remove();
+    while(track.children.length<scenes.length) track.append(document.createElement("i"));
+    if(keep!=null) sc.scrollLeft=keep*cw;
+  }
+
+  /* ---------- 描く ---------- */
+  const lerp=(a,b,k)=>a+(b-a)*k, mix=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)];
+  const rgb=(c,a)=>"rgb("+(c[0]|0)+" "+(c[1]|0)+" "+(c[2]|0)+(a==null?"":" / "+a)+")";
+  const LAMP=[244,184,96], EMBER=[214,96,72], WHITE=[255,255,255];
+  const gy=wx=>H*.76+6*Math.sin(wx*.008)+3*Math.sin(wx*.021+1);
+  const flakes=Array.from({length:240},()=>({x:Math.random(),y:Math.random(),r:.7+Math.random()*1.6,v:.5+Math.random()}));
+  let lastT=0, lastC=0, shown="";
+
+  function ridge(u0,base,amp,top,bot,fr){
+    ctx.beginPath(); ctx.moveTo(0,H);
+    for(let x=0;x<=vw+6;x+=6){ const u=(u0+x)*fr; const n=(Math.sin(u)+.5*Math.sin(u*2.3+1.7)+.25*Math.sin(u*5.1+.3))/1.75; ctx.lineTo(x,base-amp*(.5+.5*n)); }
+    ctx.lineTo(vw,H); ctx.closePath();
+    const g=ctx.createLinearGradient(0,base-amp,0,base+10); g.addColorStop(0,rgb(top)); g.addColorStop(1,rgb(bot)); ctx.fillStyle=g; ctx.fill();
+  }
+  function tree(x,y,h,col,snow){
+    for(let k=0;k<3;k++){ const by=y-h*.27*k, hw=h*(.27-.06*k), ay=by-h*.46;
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(x-hw,by); ctx.lineTo(x,ay); ctx.lineTo(x+hw,by); ctx.closePath(); ctx.fill();
+      ctx.fillStyle=snow; ctx.beginPath(); ctx.moveTo(x,ay); ctx.lineTo(x-hw*.62,by-h*.13); ctx.lineTo(x-hw*.1,by-h*.2); ctx.lineTo(x+hw*.3,by-h*.24); ctx.closePath(); ctx.fill(); }
+  }
+  function birch(x,y,h){
+    ctx.strokeStyle="rgb(246 243 236)"; ctx.lineWidth=2.6; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+h*.03,y-h); ctx.stroke();
+    ctx.lineWidth=1; ctx.beginPath(); for(let k=1;k<5;k++){ const yy=y-h*(.35+.14*k), d=(k%2?1:-1)*h*.16; ctx.moveTo(x,yy); ctx.lineTo(x+d,yy-h*.12); } ctx.stroke();
+    ctx.strokeStyle="rgb(60 60 70 / .55)"; ctx.lineWidth=1; ctx.beginPath(); for(let k=0;k<5;k++){ const yy=y-h*(.12+.17*k); ctx.moveTo(x-1.2,yy); ctx.lineTo(x+.6,yy); } ctx.stroke();
+  }
+  function puffs(x,y,n,rise,r0,a,t,drift){
+    for(let i=0;i<n;i++){ const p=(t*.22+i/n)%1; ctx.fillStyle=rgb(WHITE,a*(1-p)*Math.min(1,p*5));
+      ctx.beginPath(); ctx.arc(x+Math.sin(p*5+i*1.7)*4+p*drift,y-p*rise,r0+p*r0*2.2,0,6.283); ctx.fill(); }
+  }
+  function person(x,y,coat,scarf,sw){
+    ctx.strokeStyle=rgb(coat); ctx.lineWidth=2; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(x-1.6,y-5); ctx.lineTo(x-1.6-sw,y); ctx.moveTo(x+1.6,y-5); ctx.lineTo(x+1.6+sw,y); ctx.stroke();
+    ctx.fillStyle=rgb(coat); ctx.beginPath(); ctx.moveTo(x-4.4,y-4); ctx.quadraticCurveTo(x-4,y-15,x,y-16); ctx.quadraticCurveTo(x+4,y-15,x+4.4,y-4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgb(240 214 190)"; ctx.beginPath(); ctx.arc(x,y-18.6,3.1,0,6.283); ctx.fill();
+    ctx.fillStyle=rgb(coat); ctx.beginPath(); ctx.arc(x,y-19.8,3.2,3.14,6.283); ctx.fill();
+    ctx.strokeStyle=rgb(scarf); ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x-3,y-15.2); ctx.lineTo(x+3,y-15.2); ctx.stroke();
+  }
+
+  function frame(now){
+    const t=now/1000, dt=Math.min(.05,t-lastT); lastT=t;
+    ctx.setTransform(dpr*Z,0,0,dpr*Z,0,0); ctx.globalAlpha=1;
+    const c=sc.scrollLeft/Z-padL, vc=c+vw/2;
+    const near=scenes.reduce((m,s,n)=>Math.abs(s.xc-vc)<Math.abs(scenes[m].xc-vc)?n:m,0); if(near!==cur) setCur(near);
+    scenes.forEach((s,n)=>step(s,dt,n===cur,now));
+    const key=cur+":"+scenes[cur].rev+":"+scenes[cur].bi; if(key!==shown){ shown=key; mark(); }
+    // いま真ん中の場面と、となりの場面をなめらかに混ぜる
+    let i=0; while(i<scenes.length-1&&vc>scenes[i+1].xc) i++;
+    const a=scenes[i].atm, b=(scenes[i+1]||scenes[i]).atm;
+    let k=scenes[i+1]?clamp((vc-scenes[i].xc)/(scenes[i+1].xc-scenes[i].xc),0,1):0; k=k*k*(3-2*k);
+    const A={snow:lerp(a.snow,b.snow,k),wind:lerp(a.wind,b.wind,k),tint:lerp(a.tint,b.tint,k)};
+    for(const key of COLS) A[key]=mix(a[key],b[key],k);
+
+    const g=ctx.createLinearGradient(0,0,0,H*.8); g.addColorStop(0,rgb(A.s0)); g.addColorStop(.62,rgb(A.s1)); g.addColorStop(1,rgb(A.s2)); ctx.fillStyle=g; ctx.fillRect(0,0,vw,H);
+
+    const pres=s=>clamp(1.35-Math.abs(vc-s.xc)/(s.W*.6),0,1), X=(s,f)=>vw/2+(s.xc-vc)*f;
+    // 空のもの
+    scenes.forEach(s=>{ const p=pres(s); if(p<=0) return; const v=s.vis;
+      if(s.nt>.02||v.stars>.02){ const x0=X(s,.12);
+        for(let j=0;j<70;j++){ const al=j<22?Math.max(s.nt,v.stars):v.stars; if(al<.02) continue; const q=s.stars[j]; ctx.fillStyle=rgb(WHITE,p*al*(.35+.65*(.5+.5*Math.sin(t*q.sp+q.ph)))); ctx.beginPath(); ctx.arc(x0+q.x*vw*1.1,q.y*H*.5+6,q.r,0,6.283); ctx.fill(); } }
+      if(v.moon>.02){ const mx=X(s,.1)+vw*.2, my=H*.2, pm=p*v.moon; ctx.save(); ctx.shadowColor="rgb(255 244 214 / .9)"; ctx.shadowBlur=26; ctx.fillStyle=rgb([253,246,224],pm); ctx.beginPath(); ctx.arc(mx,my,15,0,6.283); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(mx,my,15.6,0,6.283); ctx.clip(); ctx.fillStyle=rgb(mix(A.s0,A.s1,.35),pm*.94); ctx.beginPath(); ctx.arc(mx+7,my-4,13,0,6.283); ctx.fill(); ctx.restore(); }
+      if(v.shoot>.3){ const ph=(t*.3+s.seed)%1; if(ph<.2){ const q=ph/.2, sx=X(s,.12)-vw*.1+q*150, sy=H*.1+q*56; const gr=ctx.createLinearGradient(sx,sy,sx-52,sy-20); gr.addColorStop(0,rgb(WHITE,p*v.shoot*(1-q*.6))); gr.addColorStop(1,rgb(WHITE,0)); ctx.strokeStyle=gr; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-52,sy-20); ctx.stroke(); } }
+    });
+
+    ridge(c*.22,H*.56,H*.2,mix(A.mf,WHITE,.42),A.mf,.011);
+    // ロープウェイ
+    scenes.forEach(s=>{ const p=pres(s)*s.vis.gondola; if(p<=.02) return; const x0=X(s,.4), x1=x0-vw*.48, y1=H*.6, x2=x0+vw*.48, y2=H*.2;
+      ctx.strokeStyle=rgb(mix(A.mn,[20,24,36],.5),p*.75); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      [.3,.72].forEach(u=>{ const px=lerp(x1,x2,u), py=lerp(y1,y2,u); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(px,py-3); ctx.lineTo(px,py+34); ctx.stroke(); });
+      [0,.5].forEach(o=>{ const u=(t*.045+o)%1, px=lerp(x1,x2,u), py=lerp(y1,y2,u), al=p*Math.min(1,u*8,(1-u)*8);
+        ctx.strokeStyle=rgb([30,34,46],al); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,py+7); ctx.stroke();
+        ctx.fillStyle=rgb(EMBER,al); ctx.beginPath(); ctx.roundRect(px-6,py+7,12,10,3); ctx.fill(); ctx.fillStyle=rgb([255,240,214],al); ctx.fillRect(px-4,py+9,8,3.4); }); });
+    ridge(c*.42+400,H*.665,H*.14,mix(A.mn,WHITE,.2),A.mn,.017);
+    // 列車
+    scenes.forEach(s=>{ const p=pres(s)*s.vis.train; if(p<=.02) return; const L=168, span=s.W*.6+vw+L, ph=(t*.06+s.seed)%1, tx=X(s,.6)-span/2+ph*span-L/2, ty=H*.705;
+      ctx.fillStyle=rgb([26,32,48],p); ctx.beginPath(); ctx.roundRect(tx,ty-9,L,9,[3,7,1,1]); ctx.fill();
+      ctx.save(); ctx.shadowColor=rgb(LAMP,.9*p); ctx.shadowBlur=8; ctx.fillStyle=rgb([255,226,160],p);
+      for(let j=0;j<15;j++){ if(j%5===4) continue; ctx.fillRect(tx+8+j*10,ty-7,6.4,3.2); } ctx.restore();
+      ctx.fillStyle=rgb(WHITE,p*.9); ctx.beginPath(); ctx.arc(tx+L-2,ty-3,1.6,0,6.283); ctx.fill(); });
+
+    // 雪原
+    ctx.beginPath(); ctx.moveTo(0,H); for(let x=0;x<=vw+6;x+=6) ctx.lineTo(x,gy(c+x)); ctx.lineTo(vw,H); ctx.closePath();
+    const gg=ctx.createLinearGradient(0,H*.72,0,H); gg.addColorStop(0,rgb(A.gr)); gg.addColorStop(1,rgb(mix(A.gr,A.mn,.3))); ctx.fillStyle=gg; ctx.fill();
+
+    const treeCol=rgb(mix([28,54,58],A.mn,.35)), snowCol=rgb(mix(A.gr,WHITE,.5),.92);
+    scenes.forEach(s=>{ const sx0=s.xc-c; if(sx0<-s.W*.5-80||sx0>vw+s.W*.5+80) return; const v=s.vis, any=s.any, W=s.W, cb=s.beats[s.bi];
+      const at=fr=>{ const x=sx0+fr*W; return [x,gy(c+x)]; };
+      // 置き場所は場面を通して動かさない（拍が変わっても物が跳ばないように）
+      const slot={cabin:-.3,people:-.08,water:any.steam?.1:.14,steam:any.water?.34:.3};
+      const busy=[]; if(any.cabin||any.smoke) busy.push(slot.cabin); if(any.water) busy.push(slot.water); if(any.steam) busy.push(slot.steam);
+      // 池
+      if(v.water>.02){ ctx.globalAlpha=v.water; const [x,y]=at(slot.water); const pg=ctx.createLinearGradient(0,y,0,y+22); pg.addColorStop(0,rgb(mix(A.s2,A.s1,.4))); pg.addColorStop(1,rgb(A.s0)); ctx.fillStyle=pg; ctx.beginPath(); ctx.ellipse(x,y+12,58,10,0,0,6.283); ctx.fill();
+        ctx.strokeStyle=rgb(WHITE,.5); ctx.lineWidth=1; ctx.beginPath(); for(let j=0;j<5;j++){ const lx=x-36+j*17+Math.sin(t*.9+j*2)*7, ly=y+8+j*1.8, lw=8+4*Math.sin(t*1.3+j); ctx.moveTo(lx,ly); ctx.lineTo(lx+lw,ly); } ctx.stroke();
+        if(v.moon>.02){ ctx.fillStyle=rgb([253,246,224],v.moon*(.35+.15*Math.sin(t*2))); ctx.beginPath(); ctx.ellipse(x+14,y+12,3,7,0,0,6.283); ctx.fill(); } ctx.globalAlpha=1; }
+      // 木立: 6本はいつもあり、森なら増え、白樺なら4本が白樺に替わる
+      for(let j=0;j<16;j++){ const q=s.trees[j]; if(busy.some(bx=>Math.abs(bx-q.dx)<.085)) continue; const base=j%3===0?1:v.forest, vb=j%4===0?v.birch:0, [x,y]=at(q.dx);
+        if(base*(1-vb)>.02){ ctx.globalAlpha=base*(1-vb); tree(x,y-q.up+4,q.h,treeCol,snowCol); }
+        if(vb>.02){ ctx.globalAlpha=vb; birch(x,y-q.up+4,q.h*1.25); }
+        const vl=v.lights*Math.max(base,vb); if(vl>.02){ ctx.globalAlpha=vl; for(let m=0;m<5;m++){ const col=[LAMP,EMBER,[150,220,255],WHITE][(m+j)%4], tw=.5+.5*Math.sin(t*3+m*1.9+j); ctx.fillStyle=rgb(col,.35+.65*tw); ctx.beginPath(); ctx.arc(x+((m*37+j*11)%13-6)*q.h*.03,y-q.up-q.h*(.12+m*.15),1.5,0,6.283); ctx.fill(); } }
+        ctx.globalAlpha=1; }
+      // 湯
+      if(v.steam>.02){ ctx.globalAlpha=v.steam; const [x,y]=at(slot.steam); ctx.fillStyle=rgb(mix([120,178,196],A.s1,.25)); ctx.beginPath(); ctx.ellipse(x,y+8,30,6.5,0,0,6.283); ctx.fill();
+        ctx.fillStyle=rgb(mix([70,74,84],A.mn,.3)); [[-30,9,6],[-19,14,5],[-4,15.5,5.5],[13,15,5],[27,11,6],[33,6,4]].forEach(r=>{ ctx.beginPath(); ctx.arc(x+r[0],y+r[1],r[2],0,6.283); ctx.fill(); });
+        puffs(x-8,y+4,7,70,6,.34,t,A.wind*40); puffs(x+10,y+4,6,58,5,.3,t+1.7,A.wind*40); ctx.globalAlpha=1; }
+      // 小屋
+      const vc2=Math.max(v.cabin,v.smoke);
+      if(vc2>.02){ ctx.globalAlpha=vc2; const [x,y]=at(slot.cabin), by=y+3; ctx.fillStyle=rgb(mix([44,40,46],A.mn,.25)); ctx.fillRect(x-19,by-20,38,20); ctx.fillRect(x+8,by-38,5,12);
+        ctx.beginPath(); ctx.moveTo(x-24,by-19); ctx.lineTo(x,by-36); ctx.lineTo(x+24,by-19); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle=snowCol; ctx.lineWidth=3.4; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.beginPath(); ctx.moveTo(x-24,by-20); ctx.lineTo(x,by-37); ctx.lineTo(x+24,by-20); ctx.stroke();
+        const lit=lerp(.25,1,v.cabin); ctx.save(); ctx.shadowColor=rgb(LAMP,lit); ctx.shadowBlur=16; ctx.fillStyle=rgb([255,214,140],.35+.65*lit*(.92+.08*Math.sin(t*7))); ctx.fillRect(x-12,by-14,8,8); ctx.fillRect(x+3,by-14,8,8); ctx.restore();
+        ctx.fillStyle=rgb(LAMP,.16*v.cabin); ctx.beginPath(); ctx.ellipse(x,by+5,30,5,0,0,6.283); ctx.fill();
+        if(v.smoke>.02){ ctx.globalAlpha=v.smoke; puffs(x+10.5,by-39,6,50,2.6,.42,t,10+A.wind*46); } ctx.globalAlpha=1; }
+      // 鹿
+      if(v.deer>.02){ ctx.globalAlpha=v.deer; const fr=.38+Math.sin(t*.12+s.seed*6)*.06, [x,y0]=at(fr), y=y0+2, dir=Math.cos(t*.12+s.seed*6)>=0?1:-1, sw=Math.sin(t*3)*1.6, col=rgb(mix([86,62,46],A.mn,.25));
+        ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=1.5; ctx.lineCap="round"; ctx.beginPath();
+        [[-7,sw],[-4,-sw],[5,-sw],[8,sw]].forEach(l=>{ ctx.moveTo(x+l[0]*dir,y-10); ctx.lineTo(x+(l[0]+l[1])*dir,y); });
+        ctx.moveTo(x+8*dir,y-13); ctx.lineTo(x+12*dir,y-21); ctx.moveTo(x+12*dir,y-23); ctx.lineTo(x+10*dir,y-30); ctx.moveTo(x+11*dir,y-27); ctx.lineTo(x+14*dir,y-30); ctx.moveTo(x+12.5*dir,y-23); ctx.lineTo(x+16*dir,y-28); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x,y-12,10,4.6,0,0,6.283); ctx.fill(); ctx.beginPath(); ctx.ellipse(x+13.5*dir,y-21.5,3.4,2.2,-.3*dir,0,6.283); ctx.fill(); ctx.globalAlpha=1; }
+      // ひと・足あと: 歩く拍のあいだだけ前へ進み、足あとは残る
+      const vp=Math.max(v.two,v.one,v.walk);
+      if(vp>.02){ const N=16, stp=9, px0=sx0+(slot.people-(any.walk?.2:0))*W, px=px0+s.go*N*stp, two=v.two>.5;
+        ctx.globalAlpha=vp; ctx.fillStyle=rgb(mix(A.gr,A.mn,.55),.8);
+        for(let j=0;j<Math.floor(s.go*N);j++){ const fx=px0+j*stp, fy=gy(c+fx)+5+(j%2?1.6:-1.6); ctx.beginPath(); ctx.ellipse(fx,fy,2.1,1.1,0,0,6.283); ctx.fill(); if(two){ ctx.beginPath(); ctx.ellipse(fx+3,fy+4,2.1,1.1,0,0,6.283); ctx.fill(); } }
+        const sw=cb.f.walk&&s.go<1?Math.sin(t*9)*2:0, y=gy(c+px)+6;
+        person(px,y,[44,54,84],LAMP,sw); if(v.two>.02){ ctx.globalAlpha=v.two; person(px+10,y+3,[132,58,62],[250,246,238],-sw); } ctx.globalAlpha=1; }
+    });
+    // 手前の木
+    const foreCol=rgb(mix([16,30,36],A.mn,.3));
+    scenes.forEach(s=>{ for(let j=0;j<4;j++){ const al=j<2?1:s.vis.forest; if(al<.02) continue; const q=s.fore[j], x=vw/2+(s.xc-vc)*1.3+q.dx*s.W*1.3; if(x<-70||x>vw+70) continue; ctx.globalAlpha=al; tree(x,H+16,q.h,foreCol,rgb(mix(A.gr,WHITE,.3),.85)); } });
+    ctx.globalAlpha=1;
+
+    // 雪
+    const cnt=Math.round(flakes.length*A.snow), dx=(c-lastC)/vw; lastC=c;
+    ctx.fillStyle="rgb(255 255 255 / .88)";
+    for(let j=0;j<flakes.length;j++){ const q=flakes[j]; q.y+=q.v*dt*(.1+.34*A.snow+.3*A.wind); q.x+=dt*(A.wind*.55*q.v+.012*Math.sin(t+j))-dx*.35*q.v;
+      if(q.y>1.03){ q.y=-.03; q.x=Math.random(); } if(q.x>1.03) q.x-=1.06; if(q.x<-.03) q.x+=1.06;
+      if(j<cnt){ ctx.beginPath(); ctx.arc(q.x*vw,q.y*H,q.r,0,6.283); ctx.fill(); } }
+    if(A.wind>.6){ ctx.fillStyle=rgb(WHITE,(A.wind-.6)*.35); ctx.fillRect(0,0,vw,H); }
+    if(Math.abs(A.tint)>.01){ ctx.fillStyle=A.tint>0?rgb([255,170,90],.13*A.tint):rgb([96,140,255],-.13*A.tint); ctx.fillRect(0,0,vw,H); }
+    if(run) raf=requestAnimationFrame(frame);
+  }
+
+  /* ---------- 見る画面 ---------- */
+  const body=document.body, txt=$("#emText"), ttl=$("#emTitle");
+  let STORIES=[], sig="", draft=null, backTo=0, run=false, raf=0, lineT=0, posting=false, aiOff=false, idleT=0, maxT=0, armId="", armT=0;
+  const hash=s=>{ let h=2166136261; for(const c of String(s)) h=Math.imul(h^c.codePointAt(0),16777619); return h>>>0; };
+  const stories=()=>API_URL?STORIES:store.get("stories",[]);
+  function mark(){ const ln=$("#emLine"), t=scenes[cur].beats[scenes[cur].bi].line; if(ln.textContent!==t){ ln.classList.add("out"); clearTimeout(lineT); lineT=setTimeout(()=>{ ln.textContent=t; ln.classList.remove("out"); },260); } }
+  function setCur(n){ cur=n; const s=scenes[n]; if(!s.hold){ s.bi=0; s.bt=0; again(s); }
+    $("#emNo").textContent=s.ph?"Emaki":"Scene "+String(n+1).padStart(2,"0")+" / "+String(scenes.length).padStart(2,"0"); $("#emBy").textContent=s.by||""; $("#emTtl").textContent=s.title; shown=""; }
+  const go=n=>sc.scrollTo({left:clamp(n,0,scenes.length-1)*box.clientWidth,behavior:"smooth"});
+  /* 保存されている場面から絵巻を作り直す */
+  function build(){
+    const keep=draft?null:(scenes[cur]&&scenes[cur].id); scenes.length=0;
+    stories().forEach(t=>{ const s=mk(t.title,t.text,hash(t.id)); s.id=t.id; s.by=t.by||""; let b=null; try{ b=t.beats?fromAI(JSON.parse(t.beats)):null; }catch(e){}
+      if(b&&b.length){ setBeats(s,b,"ai"); snap(s); } scenes.push(s); });
+    if(!scenes.length){ const s=mk("ふたりの絵巻","",1); s.ph=true; setBeats(s,fromAI([{line:"右下の ＋ から、最初の場面を書けます",time:"night",snow:.5,wind:.1,mood:.3,sec:5,things:["cabin","smoke","forest","stars"]}]),"ai"); snap(s); scenes.push(s); }
+    if(draft) scenes.push(draft);
+    let n=draft?scenes.length-1:scenes.findIndex(s=>s.id===keep); if(n<0) n=Math.min(cur,scenes.length-1);
+    layout(n); setCur(n); if(body.classList.contains("em-open")) fill();
+  }
+  function apply(l){ const g=JSON.stringify(l||[]); if(g===sig) return; sig=g; STORIES=l||[]; build(); }
+  function fill(){ const box2=$("#emTexts"); box2.textContent=""; const L=stories();
+    if(!L.length){ box2.append(el("li",{className:"em-none",textContent:"まだ場面がありません"})); return; }
+    L.forEach((t,i)=>{ const open=el("button",{type:"button",className:"em-item"},el("i",{textContent:String(i+1).padStart(2,"0")}),el("b",{textContent:t.title}),el("small",{textContent:t.by||""}),el("p",{textContent:t.text}));
+      open.addEventListener("click",()=>{ sheet(false); go(i); });
+      const del=el("button",{type:"button",className:"em-del",textContent:armId===t.id?"もう一度押すと消えます":"消す"});
+      del.addEventListener("click",()=>{ if(API_URL&&SVER<10){ del.textContent="スクリプトの更新が必要です"; return; }
+        if(armId!==t.id){ armId=t.id; clearTimeout(armT); armT=setTimeout(()=>{ armId=""; fill(); },3000); fill(); return; }
+        armId=""; clearTimeout(armT); const rm=()=>{ if(API_URL){ STORIES=STORIES.filter(x=>x.id!==t.id); sig=JSON.stringify(STORIES); } else store.set("stories",stories().filter(x=>x.id!==t.id)); build(); };
+        if(API_URL) write({action:"delStory",id:t.id},rm); else rm(); });
+      box2.append(el("li",{className:scenes[cur]&&scenes[cur].id===t.id?"on":""},open,del)); }); }
+  function sheet(on){ if(on) fill(); body.classList.toggle("em-open",on); }
+  $("#emPull").addEventListener("click",()=>sheet(true)); $("#emGrip").addEventListener("click",()=>sheet(false)); $("#emShade").addEventListener("click",()=>sheet(false));
+  /* 絵を上へひっぱると一覧が出る。マウスでは左右に引いて場面を変える */
+  function swipe(elm,fn){ let p=null; elm.addEventListener("pointerdown",e=>{ p={x:e.clientX,y:e.clientY,m:e.pointerType==="mouse"}; });
+    elm.addEventListener("pointermove",e=>{ if(p&&!p.m&&fn(e.clientX-p.x,e.clientY-p.y,false)) p=null; });
+    addEventListener("pointerup",e=>{ if(p) fn(e.clientX-p.x,e.clientY-p.y,p.m); p=null; }); elm.addEventListener("pointercancel",()=>{ p=null; }); }
+  swipe(sc,(dx,dy,mouse)=>{ if(draft) return false; if(dy<-56&&-dy>Math.abs(dx)*1.4){ sheet(true); return true; } if(mouse&&Math.abs(dx)>56&&Math.abs(dx)>Math.abs(dy)*1.4) go(cur+(dx<0?1:-1)); return false; });
+  swipe($("#emGrip"),(dx,dy)=>{ if(dy>44){ sheet(false); return true; } return false; });
+
+  /* ---------- 書く画面 ---------- */
+  const say=m=>{ $("#emSt").textContent=m; };
+  function compose(on){ body.classList.toggle("em-compose",on); if(!on){ txt.blur(); ttl.blur(); } }
+  const lock=on=>{ $("#emPost").disabled=$("#emBack").disabled=on; txt.readOnly=ttl.readOnly=on; };
+  $("#emAdd").addEventListener("click",()=>{ if(API_URL&&!getMe()) return; backTo=cur; draft=mk("","",null); draft.by=getMe()||""; scenes.push(draft); txt.value=""; ttl.value="";
+    say(API_URL&&SVER<10?"保存には、Google 側のスクリプトの更新が必要です":""); compose(true); layout(scenes.length-1); setCur(scenes.length-1); setTimeout(()=>txt.focus({preventScroll:true}),500); });
+  $("#emBack").addEventListener("click",()=>{ if(!draft||posting) return; stopAI(); draft.req++; draft=null; compose(false); cur=backTo; build(); });
+  txt.addEventListener("input",()=>{ const s=draft; if(!s) return; s.text=txt.value;
+    // AI が読んだところまではその演出を残し、書き足した分だけ言葉から足す
+    if(s.ai&&s.text.startsWith(s.ai.text)){ const rest=s.text.slice(s.ai.text.length), more=rest.trim()?localBeats(rest,s.ai.beats[s.ai.beats.length-1]):[]; setBeats(s,s.ai.beats.concat(more),more.length?"mix":"ai"); }
+    else { s.ai=null; setBeats(s,localBeats(s.text),"local"); }
+    s.hold=performance.now()+2600; plan(s); });
+  ttl.addEventListener("input",()=>{ if(draft){ draft.title=ttl.value; $("#emTtl").textContent=ttl.value; } });
+  $("#emPost").addEventListener("click",async()=>{ const s=draft; if(!s||posting) return; if(!s.text.trim()){ txt.focus(); return; }
+    if(API_URL&&SVER<10){ say("保存には、Google 側のスクリプトの更新が必要です"); return; }
+    stopAI(); s.req++; posting=true; lock(true);
+    let raw=s.raw&&s.ai&&s.ai.text===s.text?s.raw:null;
+    if(aiOn()){ say("AI が仕上げています…"); try{ const j=await call(ask2(s,true)); if(fromAI(j.beats).length) raw=j.beats; }catch(e){} }   // 投稿のときは、全体を通して読み直した決定版にする
+    const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:s.title.trim()||"無題",text:s.text.trim(),by:getMe()||"",at:"",beats:raw?JSON.stringify(raw):""};
+    draft=null; posting=false; lock(false); compose(false);
+    const add=()=>{ if(API_URL){ STORIES=STORIES.concat(t); sig=JSON.stringify(STORIES); } else store.set("stories",stories().concat(t)); build(); const n=scenes.findIndex(x=>x.id===t.id); if(n>=0){ layout(n); setCur(n); } };
+    if(API_URL) write({action:"addStory",...t},add); else add(); });
+
+  /* ---------- AI: 書いているあいだは数秒ごとに読ませ、投稿で仕上げる ---------- */
+  const aiOn=()=>!!(API_URL&&API_KEY&&SVER>=9&&!aiOff);
+  const ask2=(s,final)=>({action:"direct",final,title:s.title,text:s.text,prev:scenes.filter(p=>p!==s&&!p.ph).slice(-2).map(p=>({title:p.title,text:p.text.slice(-240)}))});
+  function stopAI(){ clearTimeout(idleT); clearTimeout(maxT); maxT=0; }
+  function plan(s){ if(!aiOn()) return; clearTimeout(idleT); idleT=setTimeout(()=>fire(s),1200); if(!maxT) maxT=setTimeout(()=>fire(s),4000); }   // 手が止まって1.2秒、打ち続けていても4秒ごと
+  function fire(s){ stopAI(); if(s!==draft||s.text===s.sent) return; if(s.busy){ s.dirty=true; return; } ask(s); }
+  async function ask(s){ const text=s.text, my=++s.req; if(text.trim().length<8) return; s.busy=true; s.sent=text; say("AI が読んでいます…");
+    try{ const j=await call(ask2(s,false)); if(my!==s.req||s!==draft) return;
+      const beats=fromAI(j.beats); if(!beats.length) throw new Error("empty");
+      s.ai={text,beats}; s.raw=j.beats;
+      if(s.text===text) setBeats(s,beats,"ai"); else if(s.text.startsWith(text)){ const more=localBeats(s.text.slice(text.length),beats[beats.length-1]); setBeats(s,beats.concat(more),more.length?"mix":"ai"); }
+      if(!s.hold){ s.bi=0; s.bt=0; again(s); } say("AI が読みました");
+    }catch(e){ if(e&&(e.message==="nokey"||e.message==="limit")) aiOff=true; if(my===s.req&&s===draft) say(""); }
+    finally{ s.busy=false; if(s.dirty){ s.dirty=false; if(s===draft) plan(s); } } }
+
+  /* 画面の高さ（キーボードが出たら、その分だけ縮める） */
+  const vv=window.visualViewport;
+  function fit(){ document.documentElement.style.setProperty("--emh",(vv?vv.height:innerHeight)+"px"); if(run&&vv&&vv.offsetTop) scrollTo(0,0); }
+  if(vv){ vv.addEventListener("resize",fit); vv.addEventListener("scroll",fit); } addEventListener("resize",fit); fit();
+  new ResizeObserver(()=>{ if(run) layout(cur); }).observe(box);
+  /* 「楽しむ」タブが出ているあいだだけ描く */
+  function show(on){ on=!!on; document.documentElement.classList.toggle("em-on",on); cancelAnimationFrame(raf); run=on;
+    if(on){ fit(); if(!scenes.length) build(); else { layout(cur); setCur(cur); } raf=requestAnimationFrame(frame); } else { sheet(false); } }
+  return { apply, show };
+})();
+
 /* ---------- 起動 ---------- */
 renderPlan(); renderSpots(); renderCosts(); renderCheck(); renderNow(); renderBingo(); loadWeather(); initShared();
 setInterval(renderNow,30000);
 const last=store.get("tab","plan");
 if(last!=="plan"&&last!=="map"&&document.getElementById("tab-"+last)){ document.querySelectorAll("section.tab").forEach(s=>s.hidden = s.id!=="tab-"+last);
   document.querySelectorAll(".bar button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===last)); if(last==="map") initMap(); }
+EMAKI.show(last==="fun");
 </script>
 </body>
 </html>
