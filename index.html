@@ -1992,7 +1992,7 @@ const EMAKI=(()=>{
   const cv=$("#emCv"), ctx=cv.getContext("2d"), sc=$("#emSc"), track=$("#emTrack"), box=$("#emBox");
 
   /* ---------- 絵の部品 ---------- */
-  const THINGS=["stars","moon","shoot","train","gondola","steam","water","birch","forest","cabin","smoke","walk","two","one","deer","lights"];
+  const THINGS=["stars","moon","shoot","train","gondola","steam","water","birch","forest","cabin","smoke","walk","two","one","deer","lights","sun","clouds","mist","frost","skier","snowman","car","torii","birds"];
   const NAME={stars:"星",moon:"月",shoot:"流れ星",train:"列車",gondola:"ゴンドラ",steam:"湯けむり",water:"水面",birch:"白樺",forest:"森",cabin:"灯",smoke:"煙",walk:"歩く",two:"ふたり",one:"ひとり",deer:"鹿",lights:"イルミネーション"};
   const TIMES={night:"夜",dawn:"朝",day:"昼",dusk:"夕暮れ"};
   const PAL={
@@ -2009,16 +2009,17 @@ const EMAKI=(()=>{
     ["blizz",/吹雪|大雪/],["snow",/雪/],["heavy",/しんしん|降りしき|降り積/],["wind",/風/],
     ["dawn",/朝|夜明け|明け方|日の出/],["day",/昼|青空|晴れ|快晴|午後/],["dusk",/夕|茜|たそがれ|黄昏|日暮れ|日が沈/],["night",/夜(?!明け)|真夜中|深夜/],
     ["shoot",/流れ星|流星/],["stars",/星/],["moon",/(?:^|[^0-9０-９一二三四五六七八九十])月(?![曜日])/],
-    ["train",/列車|電車|あずさ|特急|車窓|線路|駅/],["gondola",/ゴンドラ|ロープウェイ|ロープウエイ/],
+    ["train",/列車|電車|あずさ|特急|車窓|線路|駅/],["gondola",/ゴンドラ|ロープウェイ|ロープウエイ|リフト|スキー場|ゲレンデ/],
     ["steam",/湯|温泉|露天|風呂/],["water",/池|湖|水面|ほとり/],
     ["birch",/白樺/],["forest",/森|林|木立|木々/],
     ["cabin",/灯|明かり|あかり|小屋|(?:^|[^新])宿|山荘|暖炉|ストーブ|ランプ/],["smoke",/煙|暖炉|ストーブ|薪/],
     ["walk",/歩|足あと|足跡|散歩/],["two",/ふたり|二人|手をつな|彼女|彼と|きみ|君/],["one",/ひとり|一人/],
-    ["deer",/鹿/],["lights",/イルミ|クリスマス|ツリー|電飾/],
+    ["deer",/鹿/],["sun",/太陽|日差し|陽が|陽の|朝日|夕日/],["clouds",/雲|曇/],["mist",/霧|もや|霞|かすむ|かすん/],["frost",/樹氷|霧氷/],
+    ["skier",/スキー(?!場)|スノーボード|スノボ|滑っ|滑る|滑り/],["snowman",/雪だるま/],["car",/(?:^|[^列電])車(?!窓)|ドライブ|運転|バス/],["torii",/鳥居|神社|大社|参拝|お参り/],["birds",/鳥(?!居)|白鳥|カラス/],["lights",/イルミ|クリスマス|ツリー|電飾/],
     ["warm",/笑|うれし|嬉し|楽し|幸せ|しあわせ|あたたか|温か|好き|ぬく/],["cold",/寒|冷た|凍|さみし|寂し|静か|しんと/],
   ];
   const NEG=/な(い|かっ|く)|やん|止ん|消え|去っ/;                       // 言葉のすぐ後ろにあれば打ち消しとみなす
-  const STAY=new Set(["train","gondola","stars","moon","steam","water","birch","forest","cabin","smoke","two","one","lights"]);   // いちど出たら場面に残るもの
+  const STAY=new Set(["sun","clouds","mist","frost","snowman","torii","train","gondola","stars","moon","steam","water","birch","forest","cabin","smoke","two","one","lights"]);   // いちど出たら場面に残るもの
   function localBeats(text,from){
     const parts=(text.match(/[^。！？!?\n]+[。！？!?\n]*/g)||[]).map(x=>x.trim()).filter(Boolean);
     const read=p=>{ const m={}; KW.forEach(([k,re])=>{ const r=re.exec(p); m[k]=r?(NEG.test(p.slice(r.index+r[0].length,r.index+r[0].length+11))?-1:1):0; }); return m; };
@@ -2141,6 +2142,15 @@ const EMAKI=(()=>{
         for(let j=0;j<70;j++){ const al=j<22?Math.max(s.nt,v.stars):v.stars; if(al<.02) continue; const q=s.stars[j]; ctx.fillStyle=rgb(WHITE,p*al*(.35+.65*(.5+.5*Math.sin(t*q.sp+q.ph)))); ctx.beginPath(); ctx.arc(x0+q.x*vw*1.1,q.y*H*.5+6,q.r,0,6.283); ctx.fill(); } }
       if(v.moon>.02){ const mx=X(s,.1)+vw*.2, my=H*.2, pm=p*v.moon; ctx.save(); ctx.shadowColor="rgb(255 244 214 / .9)"; ctx.shadowBlur=26; ctx.fillStyle=rgb([253,246,224],pm); ctx.beginPath(); ctx.arc(mx,my,15,0,6.283); ctx.fill(); ctx.restore();
         ctx.save(); ctx.beginPath(); ctx.arc(mx,my,15.6,0,6.283); ctx.clip(); ctx.fillStyle=rgb(mix(A.s0,A.s1,.35),pm*.94); ctx.beginPath(); ctx.arc(mx+7,my-4,13,0,6.283); ctx.fill(); ctx.restore(); }
+      if(v.sun>.02){ const low=clamp((A.s2[0]-A.s2[2])/90,0,1), mx=X(s,.1)-vw*.2, my=H*lerp(.2,.4,low), ps=p*v.sun, col=mix([255,246,214],[255,196,128],low);
+        const gs=ctx.createRadialGradient(mx,my,4,mx,my,64); gs.addColorStop(0,rgb(col,.5*ps)); gs.addColorStop(1,rgb(col,0)); ctx.fillStyle=gs; ctx.fillRect(mx-64,my-64,128,128);
+        ctx.fillStyle=rgb(col,ps); ctx.beginPath(); ctx.arc(mx,my,12,0,6.283); ctx.fill(); }
+      if(v.clouds>.02){ ctx.fillStyle=rgb(mix(A.s2,WHITE,.55),.42*p*v.clouds);
+        for(let j=0;j<4;j++){ const cx=((t*(2.4+j*1.1)+j*vw*.37+s.seed*400)%(vw+200))-100+(s.xc-vc)*.14, cy=H*(.1+.075*j), w=46+j*9;
+          ctx.beginPath(); ctx.ellipse(cx,cy,w,9,0,0,6.283); ctx.ellipse(cx-w*.35,cy-6,w*.42,9,0,0,6.283); ctx.ellipse(cx+w*.3,cy-8,w*.5,11,0,0,6.283); ctx.fill(); } }
+      if(v.birds>.02){ ctx.strokeStyle=rgb(mix(A.mn,[14,18,28],.6),.85*p*v.birds); ctx.lineWidth=1.3; ctx.lineCap="round"; ctx.beginPath();
+        for(let j=0;j<5;j++){ const bx=((t*16+j*31+s.seed*300)%(vw+80))-40, by=H*(.22+.025*((j*3)%5))+Math.sin(t*1.3+j)*4, fl=2.4+2*Math.sin(t*7+j*1.7);
+          ctx.moveTo(bx-5,by-fl); ctx.lineTo(bx,by); ctx.lineTo(bx+5,by-fl); } ctx.stroke(); }
       if(v.shoot>.3){ const ph=(t*.3+s.seed)%1; if(ph<.2){ const q=ph/.2, sx=X(s,.12)-vw*.1+q*150, sy=H*.1+q*56; const gr=ctx.createLinearGradient(sx,sy,sx-52,sy-20); gr.addColorStop(0,rgb(WHITE,p*v.shoot*(1-q*.6))); gr.addColorStop(1,rgb(WHITE,0)); ctx.strokeStyle=gr; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-52,sy-20); ctx.stroke(); } }
     });
 
@@ -2176,7 +2186,7 @@ const EMAKI=(()=>{
         if(v.moon>.02){ ctx.fillStyle=rgb([253,246,224],v.moon*(.35+.15*Math.sin(t*2))); ctx.beginPath(); ctx.ellipse(x+14,y+12,3,7,0,0,6.283); ctx.fill(); } ctx.globalAlpha=1; }
       // 木立: 6本はいつもあり、森なら増え、白樺なら4本が白樺に替わる
       for(let j=0;j<16;j++){ const q=s.trees[j]; if(busy.some(bx=>Math.abs(bx-q.dx)<.085)) continue; const base=j%3===0?1:v.forest, vb=j%4===0?v.birch:0, [x,y]=at(q.dx);
-        if(base*(1-vb)>.02){ ctx.globalAlpha=base*(1-vb); tree(x,y-q.up+4,q.h,treeCol,snowCol); }
+        if(base*(1-vb)>.02){ ctx.globalAlpha=base*(1-vb); tree(x,y-q.up+4,q.h,v.frost>.02?rgb(mix(mix([28,54,58],A.mn,.35),[224,234,246],.82*v.frost)):treeCol,snowCol); }
         if(vb>.02){ ctx.globalAlpha=vb; birch(x,y-q.up+4,q.h*1.25); }
         const vl=v.lights*Math.max(base,vb); if(vl>.02){ ctx.globalAlpha=vl; for(let m=0;m<5;m++){ const col=[LAMP,EMBER,[150,220,255],WHITE][(m+j)%4], tw=.5+.5*Math.sin(t*3+m*1.9+j); ctx.fillStyle=rgb(col,.35+.65*tw); ctx.beginPath(); ctx.arc(x+((m*37+j*11)%13-6)*q.h*.03,y-q.up-q.h*(.12+m*.15),1.5,0,6.283); ctx.fill(); } }
         ctx.globalAlpha=1; }
@@ -2192,6 +2202,29 @@ const EMAKI=(()=>{
         const lit=lerp(.25,1,v.cabin); ctx.save(); ctx.shadowColor=rgb(LAMP,lit); ctx.shadowBlur=16; ctx.fillStyle=rgb([255,214,140],.35+.65*lit*(.92+.08*Math.sin(t*7))); ctx.fillRect(x-12,by-14,8,8); ctx.fillRect(x+3,by-14,8,8); ctx.restore();
         ctx.fillStyle=rgb(LAMP,.16*v.cabin); ctx.beginPath(); ctx.ellipse(x,by+5,30,5,0,0,6.283); ctx.fill();
         if(v.smoke>.02){ ctx.globalAlpha=v.smoke; puffs(x+10.5,by-39,6,50,2.6,.42,t,10+A.wind*46); } ctx.globalAlpha=1; }
+      // 鳥居
+      if(v.torii>.02){ ctx.globalAlpha=v.torii; const [x,y]=at(-.43), by=y+4, red=rgb(mix([196,58,46],A.mn,.22)); ctx.fillStyle=red;
+        ctx.fillRect(x-11,by-34,3.4,34); ctx.fillRect(x+7.6,by-34,3.4,34); ctx.fillRect(x-14,by-28,28,2.6);
+        ctx.beginPath(); ctx.moveTo(x-18,by-39); ctx.quadraticCurveTo(x,by-35,x+18,by-39); ctx.lineTo(x+17,by-34.5); ctx.quadraticCurveTo(x,by-31,x-17,by-34.5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle=snowCol; ctx.lineWidth=2; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(x-17,by-39.5); ctx.quadraticCurveTo(x,by-35.5,x+17,by-39.5); ctx.stroke(); ctx.globalAlpha=1; }
+      // 雪だるま
+      if(v.snowman>.02){ ctx.globalAlpha=v.snowman; const [x,y]=at(.45), by=y+7, wh=rgb(mix(A.gr,WHITE,.7)), sh=rgb(mix(A.gr,A.mn,.4));
+        ctx.fillStyle=sh; ctx.beginPath(); ctx.ellipse(x+2,by+1,10,2.6,0,0,6.283); ctx.fill();
+        ctx.fillStyle=wh; ctx.strokeStyle=sh; ctx.lineWidth=.8; ctx.beginPath(); ctx.arc(x,by-7,7.6,0,6.283); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(x,by-18,5.2,0,6.283); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle=rgb(EMBER); ctx.lineWidth=2.2; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(x-4,by-13.4); ctx.lineTo(x+4,by-13.4); ctx.lineTo(x+6,by-9); ctx.stroke();
+        ctx.fillStyle="rgb(30 34 46)"; ctx.beginPath(); ctx.arc(x-1.8,by-19,.8,0,6.283); ctx.arc(x+1.8,by-19,.8,0,6.283); ctx.fill();
+        ctx.fillStyle=rgb(LAMP); ctx.beginPath(); ctx.moveTo(x,by-17.6); ctx.lineTo(x+4.4,by-16.8); ctx.lineTo(x,by-16); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; }
+      // 車: 雪道を横切る
+      if(v.car>.02){ const ph=(t*.07+s.seed*.7)%1, x=sx0+(.62-ph*1.24)*W, y=gy(c+x)+15, al=v.car*Math.min(1,ph*10,(1-ph)*10); ctx.globalAlpha=al;
+        const bm=ctx.createLinearGradient(x-14,0,x-70,0); bm.addColorStop(0,rgb(LAMP,.5)); bm.addColorStop(1,rgb(LAMP,0)); ctx.fillStyle=bm; ctx.beginPath(); ctx.moveTo(x-14,y-5); ctx.lineTo(x-70,y-12); ctx.lineTo(x-70,y+2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle=rgb(mix([40,52,74],A.mn,.2)); ctx.beginPath(); ctx.roundRect(x-14,y-8,28,8,3); ctx.fill(); ctx.beginPath(); ctx.roundRect(x-7,y-14,16,8,[4,4,0,0]); ctx.fill();
+        ctx.fillStyle=rgb([255,226,160],.85); ctx.fillRect(x-5,y-12.4,5.4,4); ctx.fillRect(x+2,y-12.4,5,4);
+        ctx.fillStyle=snowCol; ctx.fillRect(x-6,y-15,14,1.6); ctx.fillStyle="rgb(18 22 32)"; ctx.beginPath(); ctx.arc(x-8,y,2.6,0,6.283); ctx.arc(x+8,y,2.6,0,6.283); ctx.fill(); ctx.globalAlpha=1; }
+      // スキー: 斜面をすべり降りる
+      if(v.skier>.02){ const u=(t*.16+s.seed)%1, e=u*u*(3-2*u), x=sx0+lerp(.42,-.16,e)*W, y0=gy(c+x), y=lerp(y0-58,y0+10,e)+Math.sin(u*18)*1.5, al=v.skier*Math.min(1,u*7,(1-u)*7);
+        ctx.globalAlpha=al*.5; ctx.strokeStyle=rgb(mix(A.gr,A.mn,.5)); ctx.lineWidth=1; ctx.beginPath(); for(let q=0;q<=e;q+=.04){ const tx2=sx0+lerp(.42,-.16,q)*W, ty=lerp(gy(c+tx2)-58,gy(c+tx2)+10,q)+3; q?ctx.lineTo(tx2,ty):ctx.moveTo(tx2,ty); } ctx.stroke();
+        ctx.globalAlpha=al; ctx.strokeStyle="rgb(24 28 40)"; ctx.lineWidth=1.4; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(x-9,y+1); ctx.lineTo(x+7,y+4); ctx.stroke();
+        person(x,y+1,[188,62,58],[250,246,238],0); ctx.globalAlpha=1; }
       // 鹿
       if(v.deer>.02){ ctx.globalAlpha=v.deer; const fr=.38+Math.sin(t*.12+s.seed*6)*.06, [x,y0]=at(fr), y=y0+2, dir=Math.cos(t*.12+s.seed*6)>=0?1:-1, sw=Math.sin(t*3)*1.6, col=rgb(mix([86,62,46],A.mn,.25));
         ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=1.5; ctx.lineCap="round"; ctx.beginPath();
@@ -2205,6 +2238,10 @@ const EMAKI=(()=>{
         for(let j=0;j<Math.floor(s.go*N);j++){ const fx=px0+j*stp, fy=gy(c+fx)+5+(j%2?1.6:-1.6); ctx.beginPath(); ctx.ellipse(fx,fy,2.1,1.1,0,0,6.283); ctx.fill(); if(two){ ctx.beginPath(); ctx.ellipse(fx+3,fy+4,2.1,1.1,0,0,6.283); ctx.fill(); } }
         const sw=cb.f.walk&&s.go<1?Math.sin(t*9)*2:0, y=gy(c+px)+6;
         person(px,y,[44,54,84],LAMP,sw); if(v.two>.02){ ctx.globalAlpha=v.two; person(px+10,y+3,[132,58,62],[250,246,238],-sw); } ctx.globalAlpha=1; }
+      // 霧: 地面のあたりを流れる
+      if(v.mist>.02){ const pm=pres(s)*v.mist; for(let j=0;j<4;j++){ const mx=((t*(5+j*2)+j*vw*.45+s.seed*500)%(vw*1.8))-vw*.4, my=H*(.6+.055*j), rx=vw*(.42+.06*j);
+          const gm=ctx.createRadialGradient(mx,my,0,mx,my,rx); gm.addColorStop(0,rgb(mix(A.gr,WHITE,.6),.3*pm)); gm.addColorStop(1,rgb(WHITE,0));
+          ctx.save(); ctx.translate(mx,my); ctx.scale(1,.16); ctx.translate(-mx,-my); ctx.fillStyle=gm; ctx.beginPath(); ctx.arc(mx,my,rx,0,6.283); ctx.fill(); ctx.restore(); } }
     });
     // 手前の木
     const foreCol=rgb(mix([16,30,36],A.mn,.3));
