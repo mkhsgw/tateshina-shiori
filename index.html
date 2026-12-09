@@ -1991,6 +1991,10 @@ function tapBingo(c){
 /* ---------- 楽しむ: ふたりの絵巻 ----------
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
+/* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
+const BUILD="1796843315";
+if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
+  if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
   const cv=$("#emCv"), ctx=cv.getContext("2d"), sc=$("#emSc"), track=$("#emTrack"), box=$("#emBox");
 
