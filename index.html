@@ -2001,7 +2001,7 @@ function tapBingo(c){
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
 /* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
-const BUILD="1796851096";
+const BUILD="1796851169";
 if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
   if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
@@ -2408,9 +2408,13 @@ const EMAKI=(()=>{
   /* 縦書きの本文: 場面の行を右から左へ並べ、いま流れている行を明るくして、真ん中へ送る */
   let nvKey="", nvMap=[];
   function novel(){ const s=scenes[cur], cols=$("#emCols"), k=cur+":"+s.rev+":"+s.beats.map(b=>b.line).join("\n");
-    if(k!==nvKey){ nvKey=k; nvMap=[]; cols.textContent=""; let last=null, p=null; s.beats.forEach((b,i)=>{ if(b.line&&b.line!==last){ p=el("p",{textContent:b.line}); cols.append(p); last=b.line; } nvMap[i]=b.line?p:null; }); cols.scrollLeft=0; }
+    if(k!==nvKey){ nvKey=k; nvMap=[]; cols.textContent=""; let last=null, p=null; s.beats.forEach((b,i)=>{ if(b.line&&b.line!==last){ p=el("p",{textContent:b.line}); p._i=i; cols.append(p); last=b.line; } nvMap[i]=b.line?p:null; }); cols.scrollLeft=0; }
     const p=nvMap[s.bi]||null; let seen=!!p; [...cols.children].forEach(q=>{ if(q===p) seen=false; q.className=q===p?"on":seen?"done":""; });
     if(p) cols.scrollTo({left:Math.min(0,p.offsetLeft+p.offsetWidth/2-cols.clientWidth/2),behavior:"smooth"}); }
+  /* 縦書きの行を押すと、その行まで巻き戻す・進める。左右に流す操作を邪魔しないよう、押した場所から行を探す */
+  $("#emSc").addEventListener("click",e=>{ const s=scenes[cur], cols=$("#emCols"), r=cols.getBoundingClientRect(); if(!s||s.hold||draft||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top-10||e.clientY>r.bottom+10) return;
+    const p=[...cols.children].find(q=>{ const b=q.getBoundingClientRect(); return e.clientX>=b.left-5&&e.clientX<=b.right+5; }); if(!p) return;
+    s.bi=p._i; s.bt=0; });
   function mark(){ novel(); const ln=$("#emLine"), t=scenes[cur].beats[scenes[cur].bi].line; if(ln.textContent!==t){ ln.classList.add("out"); clearTimeout(lineT); lineT=setTimeout(()=>{ ln.textContent=t; ln.classList.remove("out"); },260); } }
   function setCur(n){ cur=n; const s=scenes[n]; if(!s.hold){ s.bi=0; s.bt=0; again(s); }
     $("#emNo").textContent=s.ph?"Emaki":"Scene "+String(n+1).padStart(2,"0")+" / "+String(scenes.length).padStart(2,"0"); $("#emBy").textContent=s.by||""; $("#emTtl").textContent=s.title; shown=""; }
