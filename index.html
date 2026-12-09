@@ -1445,7 +1445,7 @@ function applyState(j){
   if(p!==sigP){ sigP=p; renderSpots(); renderPhotos(); renderPlan(); }
   if(j.locs){ const l=JSON.stringify(j.locs); if(l!==sigL){ sigL=l; LOCS=j.locs; } }
   { const v=JSON.stringify([j.cands,j.votes,j.drive]); if(v!==sigV){ sigV=v; CANDS=j.cands||[]; VOTES=j.votes||[]; DRIVE={}; (j.drive||[]).forEach(x=>{ DRIVE[x[0]+">"+x[1]]=x[2]; }); renderPlan(); if($("#slotDlg").open) renderSlot(); } }
-  EMAKI.apply(j.stories);
+  EMAKI.apply(j.stories,j.jobs);
   { const b=JSON.stringify(j.bingo||[]); if(b!==sigB){ sigB=b; BINGO=j.bingo||[]; renderBingo(); } }
   renderShared(); renderNow(); drawMembers();
 }
@@ -1992,7 +1992,7 @@ function tapBingo(c){
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
 /* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
-const BUILD="1796844380";
+const BUILD="1796844654";
 if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
   if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
@@ -2372,7 +2372,18 @@ const EMAKI=(()=>{
     let n=draft?scenes.length-1:scenes.findIndex(s=>s.id===keep); if(n<0) n=Math.min(cur,scenes.length-1);
     layout(n); setCur(n); if(body.classList.contains("em-open")) fill();
   }
-  function apply(l){ const g=JSON.stringify(l||[]); if(g===sig) return; sig=g; STORIES=l||[]; build(); }
+  /* Google 側で描いている場面（{ID:"3/12"}）と、描けなかった場面（{ID:"x|理由"}）。描いているあいだは、こまめに読み直す */
+  let JOBS={}, jobSig="{}", pollT=0; const asked={};
+  const jobOf=id=>asked[id]&&(!JOBS[id]||JOBS[id][0]==="x")?"0/0":JOBS[id]||"", drawing=id=>redoing.has(id)||(!!jobOf(id)&&jobOf(id)[0]!=="x");
+  const poll=()=>{ clearTimeout(pollT); pollT=setTimeout(()=>{ if(document.hidden) poll(); else refresh(); },6000); };
+  function apply(l,jobs){
+    // 頼んだ場面: Google 側が「描いている」と言いだし、そのあと言わなくなったら終わり
+    let ch=false; for(const id in asked){ const a=asked[id], j=(jobs||{})[id]||"", old=Date.now()-a.at;
+      if(j&&j[0]!=="x") a.seen=1; else if(j?(a.seen||old>30000):(a.seen||old>480000)){ delete asked[id]; ch=true; } }   // 「x」は描けなかった印。頼む前から残っていた印は、しばらく無視する
+    const js=JSON.stringify(jobs||{}); if(js!==jobSig){ jobSig=js; JOBS=jobs||{}; ch=true; }
+    if(ch&&body.classList.contains("em-open")) fill();
+    if(Object.keys(JOBS).some(k=>JOBS[k][0]!=="x")||Object.keys(asked).length) poll();
+    const g=JSON.stringify(l||[]); if(g===sig) return; sig=g; STORIES=l||[]; build(); }
   /* 文章の一覧。押した文章が選ばれ、その下に「編集」「描きなおす」「消す」が出る */
   let selId=""; const redoing=new Set();
   function fill(){ const box2=$("#emTexts"); box2.textContent=""; const L=stories(), old=API_URL&&SVER<13;
@@ -2383,7 +2394,7 @@ const EMAKI=(()=>{
       if(on){
         const ed=el("button",{type:"button",className:"em-act",textContent:"編集"});
         ed.addEventListener("click",()=>{ if(old){ ed.textContent="スクリプトの更新が必要です"; return; } edit(t); });
-        const re=el("button",{type:"button",className:"em-act"+(redoing.has(t.id)?" wait":""),textContent:redoing.has(t.id)?"描いています "+(prog[t.id]||""):failWhy[t.id]?"描けませんでした（"+failWhy[t.id]+"）":"描きなおす"});
+        const re=el("button",{type:"button",className:"em-act"+(drawing(t.id)?" wait":""),textContent:drawing(t.id)?"描いています "+(prog[t.id]||(/^[1-9]/.test(jobOf(t.id))?jobOf(t.id).replace("/"," / "):"")):failWhy[t.id]?"描けませんでした（"+failWhy[t.id]+"）":/^x/.test(jobOf(t.id))?"描けませんでした（"+WHY(jobOf(t.id).slice(2))+"）":"描きなおす"});
         re.addEventListener("click",()=>{ if(old){ re.textContent="スクリプトの更新が必要です"; return; } redo(t.id); });
         const del=el("button",{type:"button",className:"em-act",textContent:armId===t.id?"もう一度押すと消えます":"消す"});
         del.addEventListener("click",()=>{ if(API_URL&&SVER<10){ del.textContent="スクリプトの更新が必要です"; return; }
@@ -2408,7 +2419,7 @@ const EMAKI=(()=>{
   const DEF={a:{x:0,face:1,lean:0,head:0,arm1:0,arm2:0,crouch:0,hop:0,up:0,size:1},p:{x:0,y:0,front:false,on:"",at:"feet",move:"none"},b:{snow:0,wind:0,mood:0,zoom:1,focus:0}};
   const lean=(o,df)=>{ const r={}; for(const k in o){ const v=typeof o[k]==="number"?Math.round(o[k]*1000)/1000:o[k]; if(!(k in df)||df[k]!==v) r[k]=v; } return r; };
   const slim=beats=>beats.map(b=>{ const r=lean(b,DEF.b); if(Array.isArray(b.actors)) r.actors=b.actors.map(a=>lean(a,DEF.a)); if(Array.isArray(b.show)) r.show=b.show.map(q=>lean(q,DEF.p)); return r; });
-  const WHY=e=>{ const m=String(e&&e.message||e||""); return e&&e.name==="AbortError"?"時間切れ":m==="limit"?"今日の上限":m==="nokey"?"キーが未設定":m==="big"?"長すぎて保存できません":/^api /.test(m)?"AI のエラー":"通信できません"; };
+  const WHY=e=>{ const m=String(e&&e.message||e||""); return e&&e.name==="AbortError"?"時間切れ":m==="limit"?"今日の上限":m==="nokey"?"キーが未設定":m==="big"?"長すぎて保存できません":m==="time"?"時間切れ":m==="nostory"?"場面がありません":/^api /.test(m)?"AI のエラー":"通信できません"; };
   /* 仕上げの演出を描かせる。絵コンテを作らせてから、1 行ずつ、直前の拍を渡して続きを描かせる。
      返すのは保存する形（拍の列。先頭の拍に部品の定義）。描けなければ例外 */
   async function drawAll(t,prev,tick){
@@ -2424,7 +2435,12 @@ const EMAKI=(()=>{
     beats=slim(beats.slice(0,24)); if(!fromAI(beats).length) throw new Error("empty");
     beats[0].props=props; if(JSON.stringify(beats).length>44000) throw new Error("big"); return beats; }
   const failWhy={}, prog={};
-  async function redo(id,quiet){ if(redoing.has(id)) return;
+  async function redo(id,quiet){ if(drawing(id)) return;
+    // 新しいスクリプトなら、Google 側に頼んで終わり。頼んだあとはページを閉じても続く
+    if(API_URL&&SVER>=18&&aiOn()){ delete failWhy[id]; asked[id]={at:Date.now()}; if(body.classList.contains("em-open")) fill(); poll();
+      call({action:"draw",id},400000).catch(e=>{ if(e&&e.name!=="AbortError"&&!(e instanceof TypeError)) failWhy[id]=WHY(e); })
+        .then(()=>{ delete asked[id]; if(body.classList.contains("em-open")) fill(); refresh(); });
+      return; }
     const open=()=>body.classList.contains("em-open"), show=()=>{ if(open()) fill(); }, fail=e=>{ redoing.delete(id); delete prog[id]; failWhy[id]=WHY(e); show(); };
     const L=stories(), i=L.findIndex(x=>x.id===id), t=L[i]; if(!t) return; delete failWhy[id]; if(!aiOn()) return quiet?0:fail(aiOff?"limit":"");
     redoing.add(id); show(); let raw=null, lock=null;
@@ -2464,9 +2480,9 @@ const EMAKI=(()=>{
     if(!later&&aiOn()){ posting=true; lock(true); try{ const j=await call(ask2(s,true),120000); if(fromAI(j.beats).length) raw=pack(j); }catch(e){} }
     const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:s.title.trim()||"無題",text:s.text.trim(),by:getMe()||"",at:"",beats:raw?JSON.stringify(raw):""};
     draft=null; posting=false; lock(false); compose(false);
-    if(s.editId){ const up={title:t.title,text:t.text,beats:t.beats}; if(API_URL) write({action:"editStory",id:s.editId,...up},()=>change(s.editId,up,true)); else change(s.editId,up,true); redo(s.editId,true); return; }
+    if(s.editId){ const up={title:t.title,text:t.text,beats:t.beats}; const w=API_URL?write({action:"editStory",id:s.editId,...up},()=>change(s.editId,up,true)):(change(s.editId,up,true),0); Promise.resolve(w).then(()=>redo(s.editId,true)); return; }
     const add=()=>{ if(API_URL){ STORIES=STORIES.concat(t); sig=JSON.stringify(STORIES); } else store.set("stories",stories().concat(t)); build(); const n=scenes.findIndex(x=>x.id===t.id); if(n>=0){ layout(n); setCur(n); } };
-    if(API_URL) write({action:"addStory",...t},add); else add(); if(later) redo(t.id,true); });
+    const w=API_URL?write({action:"addStory",...t},add):(add(),0); if(later) Promise.resolve(w).then(()=>redo(t.id,true)); });
 
   /* ---------- AI: 書いているあいだは数秒ごとに読ませ、投稿で仕上げる ---------- */
   const aiOn=()=>!!(API_URL&&API_KEY&&SVER>=9&&!aiOff);
