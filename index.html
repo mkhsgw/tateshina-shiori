@@ -1993,7 +1993,7 @@ function tapBingo(c){
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
 /* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
-const BUILD="1796845883";
+const BUILD="1796846402";
 if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
   if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
@@ -2058,7 +2058,7 @@ const EMAKI=(()=>{
   function fromAI(list){
     list=Array.isArray(list)?list:[];
     const out=list.slice(0,36).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
-      const o={line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2,8),zoom:num(b.zoom,1,2.6,1),focus:num(b.focus,-.5,.5,0)};
+      const o={line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2,8),zoom:num(b.zoom,1,2.6,1),focus:num(b.focus,-.5,.5,0),place:["train","room"].includes(b.place)?b.place:""};
       if(Array.isArray(b.actors)){ o.actors=[]; b.actors.slice(0,4).forEach(a=>{ const who=["a","b","c","d"].includes(a&&a.who)?a.who:"a"; if(o.actors.some(q=>q.who===who)) return;
         o.actors.push({who,face:+a.face<0?-1:1,x:num(a.x,-.5,.5,0),lean:num(a.lean,-90,90,0),head:num(a.head,-45,45,0),arm1:num(a.arm1,-70,200,0),arm2:num(a.arm2,-70,200,0),crouch:num(a.crouch,0,1,0),hop:num(a.hop,0,1,0),up:num(a.up,0,90,0),size:num(a.size,.5,1.4,1)}); }); }
       if(Array.isArray(b.show)) o.show=b.show.slice(0,10).map(q=>({id:String(q&&q.id||""),x:num(q.x,-.6,.6,0),y:num(q.y,0,1,0),size:num(q.size,3,200,20),move:MOVES.includes(q.move)?q.move:"none",front:!!q.front,on:["a","b","c","d"].includes(q.on)?q.on:"",at:["hand","feet","head","back","neck"].includes(q.at)?q.at:"feet"}));
@@ -2070,7 +2070,7 @@ const EMAKI=(()=>{
   function rng(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
   let seedN=7;
   function mk(title,text,seed){
-    const r=rng(seed==null?(seedN+=101):seed), s={title,text,seed:r(),vis:{},atm:{},act:{},pv:{},cam:{z:1,f:0},props:[],nt:0,go:0,rest:0,bi:0,bt:0,hold:0,req:0,ai:null};
+    const r=rng(seed==null?(seedN+=101):seed), s={title,text,seed:r(),vis:{},atm:{},act:{},pv:{},cam:{z:1,f:0},inn:{train:0,room:0},props:[],nt:0,go:0,rest:0,bi:0,bt:0,hold:0,req:0,ai:null};
     s.stars=Array.from({length:70},()=>({x:r()-.5,y:r(),r:.5+r()*1.1,sp:.8+r()*2.4,ph:r()*6.28}));
     s.trees=Array.from({length:16},(_,i)=>({dx:(i+.2+r()*.6)/16-.5,h:26+r()*22,up:4+r()*9}));
     s.fore=Array.from({length:4},(_,i)=>({dx:[-.46,.44,-.14,.2][i]+(r()-.5)*.06,h:96+r()*46}));
@@ -2109,6 +2109,8 @@ const EMAKI=(()=>{
       st.on=q.on||""; st.at=q.at;
       st.x+=(q.x-st.x)*kp; st.y+=(q.y-st.y)*kp; st.size+=(q.size-st.size)*kp; st.move=q.move; st.front=q.front; st.al+=(1-st.al)*k; });
     for(const key in s.pv) if(!seen[key]){ const st=s.pv[key]; st.al-=st.al*k; if(st.al<.03) delete s.pv[key]; }
+    for(const key of ["train","room"]) s.inn[key]+=((b.place===key?1:0)-s.inn[key])*k;
+    s.run=(s.run||0)+dt*s.inn.train;
     s.cam.z+=((b.zoom||1)-s.cam.z)*ka; s.cam.f+=((b.focus||0)-s.cam.f)*ka;
     if(b.f.walk){ s.go=Math.min(1,s.go+dt*.13); if(s.go>=1&&B.length===1&&(s.rest+=dt)>4) again(s); }
   }
@@ -2241,7 +2243,7 @@ const EMAKI=(()=>{
       if(v.shoot>.3){ const ph=(t*.3+s.seed)%1; if(ph<.2){ const q=ph/.2, sx=X(s,.12)-vw*.1+q*150, sy=H*.1+q*56; const gr=ctx.createLinearGradient(sx,sy,sx-52,sy-20); gr.addColorStop(0,rgb(WHITE,p*v.shoot*(1-q*.6))); gr.addColorStop(1,rgb(WHITE,0)); ctx.strokeStyle=gr; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-52,sy-20); ctx.stroke(); } }
     });
 
-    camTo(.4); ridge(c*.22,H*.56,H*.2,mix(A.mf,WHITE,.42),A.mf,.011);
+    camTo(.4); ridge(c*.22+(scenes[i].run||0)*14,H*.56,H*.2,mix(A.mf,WHITE,.42),A.mf,.011);
     // ロープウェイ
     scenes.forEach(s=>{ const p=pres(s)*s.vis.gondola; if(p<=.02) return; const x0=X(s,.4), x1=x0-vw*.48, y1=H*.6, x2=x0+vw*.48, y2=H*.2;
       ctx.strokeStyle=rgb(mix(A.mn,[20,24,36],.5),p*.75); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
@@ -2249,7 +2251,7 @@ const EMAKI=(()=>{
       [0,.5].forEach(o=>{ const u=(t*.045+o)%1, px=lerp(x1,x2,u), py=lerp(y1,y2,u), al=p*Math.min(1,u*8,(1-u)*8);
         ctx.strokeStyle=rgb([30,34,46],al); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,py+7); ctx.stroke();
         ctx.fillStyle=rgb(EMBER,al); ctx.beginPath(); ctx.roundRect(px-6,py+7,12,10,3); ctx.fill(); ctx.fillStyle=rgb([255,240,214],al); ctx.fillRect(px-4,py+9,8,3.4); }); });
-    camTo(.65); ridge(c*.42+400,H*.665,H*.14,mix(A.mn,WHITE,.2),A.mn,.017);
+    camTo(.65); ridge(c*.42+400+(scenes[i].run||0)*34,H*.665,H*.14,mix(A.mn,WHITE,.2),A.mn,.017);
     // 列車
     scenes.forEach(s=>{ const p=pres(s)*s.vis.train; if(p<=.02) return; const L=168, span=s.W*.6+vw+L, ph=(t*.06+s.seed)%1, tx=X(s,.6)-span/2+ph*span-L/2, ty=H*.705;
       ctx.fillStyle=rgb([26,32,48],p); ctx.beginPath(); ctx.roundRect(tx,ty-9,L,9,[3,7,1,1]); ctx.fill();
@@ -2263,6 +2265,36 @@ const EMAKI=(()=>{
     const gg=ctx.createLinearGradient(0,H*.72,0,H); gg.addColorStop(0,rgb(A.gr)); gg.addColorStop(1,rgb(mix(A.gr,A.mn,.3))); ctx.fillStyle=gg; ctx.fill();
 
     const treeCol=rgb(mix([28,54,58],A.mn,.35)), snowCol=rgb(mix(A.gr,WHITE,.5),.92);
+    // 舞台: 車内や室内。景色の上に壁と床を重ね、窓だけくり抜いて外を見せる。人物と部品は、その手前に描く
+    const late=[], setIn=(s,sx0,W)=>{ const tr=s.inn.train, rm=s.inn.room, al=Math.max(tr,rm); if(al<.02) return;
+      const train=tr>=rm, X=fr=>sx0+fr*W, fl=H*.76+8, wy0=fl-(train?80:78), wy1=fl-(train?36:30), rr=train?9:3;
+      const wins=train?[[-.47,-.035],[.035,.47]]:[[-.37,-.1]];
+      const wall=mix(train?[84,94,110]:[112,80,60],A.mn,.22), dark=mix(wall,[20,20,30],.35), lite=mix(wall,WHITE,.18);
+      const hole=()=>wins.forEach(([a,b])=>ctx.roundRect(X(a),wy0,(b-a)*W,wy1-wy0,rr));
+      ctx.save(); ctx.globalAlpha=al;
+      if(train){ ctx.save(); ctx.beginPath(); hole(); ctx.clip();   // 窓の外を、木が流れていく
+        for(let j=0;j<6;j++){ const span=W*1.8, x=sx0-W*.9+(((j*span/6+s.seed*900-t*(210+j*23))%span)+span)%span; tree(x,wy1+18,44+(j*37)%26,treeCol,snowCol); }
+        ctx.restore(); }
+      ctx.beginPath(); ctx.rect(sx0-W*.5-1,-H,W+2,H*3); hole(); ctx.fillStyle=rgb(wall); ctx.fill("evenodd");
+      ctx.strokeStyle=rgb(dark); ctx.lineWidth=3; ctx.beginPath(); hole(); ctx.stroke();
+      if(train){
+        ctx.fillStyle=rgb(lite); ctx.fillRect(sx0-W*.5,wy0-14,W,3);                                   // 荷物棚
+        ctx.fillStyle=rgb(dark); ctx.fillRect(sx0-W*.5,wy0-10,W,2);
+        wins.forEach(([a,b])=>{ ctx.fillStyle=rgb(mix([52,96,112],A.mn,.2)); ctx.beginPath(); ctx.roundRect(X(a)+8,fl-30,(b-a)*W-16,22,6); ctx.fill();   // 座席の背
+          ctx.fillStyle=rgb(mix([40,78,94],A.mn,.2)); ctx.beginPath(); ctx.roundRect(X(a)+4,fl-13,(b-a)*W-8,12,5); ctx.fill(); });                     // 座面
+      } else {
+        const [a,b]=wins[0], mx=X((a+b)/2); ctx.strokeStyle=rgb(dark); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(mx,wy0); ctx.lineTo(mx,wy1); ctx.moveTo(X(a),(wy0+wy1)/2); ctx.lineTo(X(b),(wy0+wy1)/2); ctx.stroke();
+        ctx.fillStyle=rgb(lite); ctx.fillRect(X(a)-6,wy1,(b-a)*W+12,4);                                // 窓台
+        ctx.fillStyle=rgb(mix([150,74,62],A.mn,.2)); [[a,-1],[b,1]].forEach(([e,d])=>{ ctx.beginPath(); ctx.moveTo(X(e)-d*4,wy0-6); ctx.lineTo(X(e)+d*14,wy0-6); ctx.lineTo(X(e)+d*8,wy1+6); ctx.lineTo(X(e)-d*10,wy1+6); ctx.closePath(); ctx.fill(); });   // カーテン
+        const lx=X(.2), ly=fl-84; ctx.strokeStyle=rgb(dark); ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(lx,-H); ctx.lineTo(lx,ly); ctx.stroke();   // 吊りランプ
+        const gl=ctx.createRadialGradient(lx,ly+6,0,lx,ly+6,W*.42); gl.addColorStop(0,rgb(LAMP,.34)); gl.addColorStop(1,rgb(LAMP,0)); ctx.fillStyle=gl; ctx.fillRect(sx0-W*.5,-H,W,H*3);
+        ctx.fillStyle=rgb(LAMP); ctx.beginPath(); ctx.moveTo(lx-9,ly+8); ctx.lineTo(lx-4,ly); ctx.lineTo(lx+4,ly); ctx.lineTo(lx+9,ly+8); ctx.closePath(); ctx.fill();
+      }
+      const flo=mix(train?[58,62,74]:[84,56,44],A.mn,.2); ctx.fillStyle=rgb(flo); ctx.fillRect(sx0-W*.5-1,fl,W+2,H*2);    // 床
+      ctx.fillStyle=rgb(mix(flo,[10,10,16],.3)); ctx.fillRect(sx0-W*.5-1,fl,W+2,2);
+      if(!train){ ctx.strokeStyle=rgb(mix(flo,[10,10,16],.25)); ctx.lineWidth=1; ctx.beginPath(); for(let j=1;j<5;j++){ ctx.moveTo(sx0-W*.5,fl+j*j*5); ctx.lineTo(sx0+W*.5,fl+j*j*5); } ctx.stroke();
+        ctx.fillStyle=rgb(mix([156,84,70],A.mn,.2),.8); ctx.beginPath(); ctx.ellipse(X(.05),fl+16,W*.3,8,0,0,6.283); ctx.fill(); }   // 敷物
+      ctx.restore(); };
     scenes.forEach(s=>{ const sx0=s.xc-c; if(sx0<-s.W*.5-80||sx0>vw+s.W*.5+80) return; const v=s.vis, any=s.any, W=s.W, cb=s.beats[s.bi];
       const at=fr=>{ const x=sx0+fr*W; return [x,gy(c+x)]; };
       // 置き場所は場面を通して動かさない（拍が変わっても物が跳ばないように）
@@ -2329,10 +2361,11 @@ const EMAKI=(()=>{
       // AI が描いた部品と、関節で動く人物
       const drawProps=front=>{ for(const key in s.pv){ const st=s.pv[key]; if(st.on||!!st.front!==front) continue; const def=s.props.find(q=>q.id===st.id); if(!def) continue;
           const px=sx0+st.x*W, g0=gy(c+px)+6; prop(def,px,lerp(g0,12,st.y),st,W,t,A); } };
-      drawProps(false);
+      const ppl=()=>{ drawProps(false);
       ["d","c","b","a"].forEach(w=>{ const st=s.act[w]; if(!st) return; const px=sx0+st.x*W; ctx.globalAlpha=st.al; const items=[]; for(const key in s.pv){ const q=s.pv[key]; if(q.on!==w) continue; const def=s.props.find(d2=>d2.id===q.id); if(def) items.push([def,q]); }
         figure(px,gy(c+px)+6+(w==="b"||w==="d"?2:0),st,w,t,items,W,A); ctx.globalAlpha=1; });
-      drawProps(true);
+      drawProps(true); };
+      if(Math.max(s.inn.train,s.inn.room)>.02) late.push(()=>{ setIn(s,sx0,W); ppl(); }); else ppl();   // 車内・室内では、雪のあとに描く
       // 霧: 地面のあたりを流れる
       if(v.mist>.02){ const pm=pres(s)*v.mist; for(let j=0;j<4;j++){ const mx=((t*(5+j*2)+j*vw*.45+s.seed*500)%(vw*1.8))-vw*.4, my=H*(.6+.055*j), rx=vw*(.42+.06*j);
           const gm=ctx.createRadialGradient(mx,my,0,mx,my,rx); gm.addColorStop(0,rgb(mix(A.gr,WHITE,.6),.3*pm)); gm.addColorStop(1,rgb(WHITE,0));
@@ -2351,6 +2384,7 @@ const EMAKI=(()=>{
       if(q.y>1.03){ q.y=-.03; q.x=Math.random(); } if(q.x>1.03) q.x-=1.06; if(q.x<-.03) q.x+=1.06;
       if(j<cnt){ ctx.beginPath(); ctx.arc(q.x*vw,q.y*H,q.r,0,6.283); ctx.fill(); } }
     if(A.wind>.6){ ctx.fillStyle=rgb(WHITE,(A.wind-.6)*.35); ctx.fillRect(0,0,vw,H); }
+    if(late.length){ camTo(1); late.forEach(f=>f()); ctx.globalAlpha=1; camTo(0); }
     if(Math.abs(A.tint)>.01){ ctx.fillStyle=A.tint>0?rgb([255,170,90],.13*A.tint):rgb([96,140,255],-.13*A.tint); ctx.fillRect(0,0,vw,H); }
     if(run) raf=requestAnimationFrame(frame);
   }
@@ -2419,7 +2453,7 @@ const EMAKI=(()=>{
   /* 仕上げの演出を描かせる。絵コンテを作らせてから、1 行ずつ、直前の拍を渡して続きを描かせる。
      返すのは保存する形（拍の列。先頭の拍に部品の定義）。描けなければ null */
   /* 保存する前に、演出データから既定値と同じ項目を落として軽くする（長い場面はシートの1セルに収まらなくなるため） */
-  const DEF={a:{x:0,face:1,lean:0,head:0,arm1:0,arm2:0,crouch:0,hop:0,up:0,size:1},p:{x:0,y:0,front:false,on:"",at:"feet",move:"none"},b:{snow:0,wind:0,mood:0,zoom:1,focus:0}};
+  const DEF={a:{x:0,face:1,lean:0,head:0,arm1:0,arm2:0,crouch:0,hop:0,up:0,size:1},p:{x:0,y:0,front:false,on:"",at:"feet",move:"none"},b:{snow:0,wind:0,mood:0,zoom:1,focus:0,place:"outside"}};
   const lean=(o,df)=>{ const r={}; for(const k in o){ const v=typeof o[k]==="number"?Math.round(o[k]*1000)/1000:o[k]; if(!(k in df)||df[k]!==v) r[k]=v; } return r; };
   const slim=beats=>beats.map(b=>{ const r=lean(b,DEF.b); if(Array.isArray(b.actors)) r.actors=b.actors.map(a=>lean(a,DEF.a)); if(Array.isArray(b.show)) r.show=b.show.map(q=>lean(q,DEF.p)); return r; });
   const WHY=e=>{ const m=String(e&&e.message||e||""); return e&&e.name==="AbortError"?"時間切れ":m==="limit"?"今日の上限":m==="nokey"?"キーが未設定":m==="big"?"長すぎて保存できません":m==="time"?"時間切れ":m==="nostory"?"場面がありません":/^api /.test(m)?"AI のエラー":"通信できません"; };
