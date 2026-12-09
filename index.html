@@ -2052,11 +2052,11 @@ const EMAKI=(()=>{
     return o; }
   function fromAI(list){
     list=Array.isArray(list)?list:[];
-    const out=list.slice(0,12).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
+    const out=list.slice(0,16).map(b=>{ const f={}; (b.things||[]).forEach(k=>{ if(THINGS.includes(k)) f[k]=true; });
       const o={line:String(b.line||"").slice(0,60),time:PAL[b.time]?b.time:"day",snow:clamp(+b.snow||0,0,1),wind:clamp(+b.wind||0,0,1),tint:clamp(+b.mood||0,-1,1),f,sec:clamp(+b.sec||4,2,8),zoom:num(b.zoom,1,2.6,1),focus:num(b.focus,-.5,.5,0)};
       if(Array.isArray(b.actors)){ o.actors=[]; b.actors.slice(0,4).forEach(a=>{ const who=["a","b","c","d"].includes(a&&a.who)?a.who:"a"; if(o.actors.some(q=>q.who===who)) return;
         o.actors.push({who,face:+a.face<0?-1:1,x:num(a.x,-.5,.5,0),lean:num(a.lean,-90,90,0),head:num(a.head,-45,45,0),arm1:num(a.arm1,-70,200,0),arm2:num(a.arm2,-70,200,0),crouch:num(a.crouch,0,1,0),hop:num(a.hop,0,1,0),up:num(a.up,0,90,0),size:num(a.size,.5,1.4,1)}); }); }
-      if(Array.isArray(b.show)) o.show=b.show.slice(0,10).map(q=>({id:String(q&&q.id||""),x:num(q.x,-.6,.6,0),y:num(q.y,0,1,0),size:num(q.size,3,200,20),move:MOVES.includes(q.move)?q.move:"none",front:!!q.front}));
+      if(Array.isArray(b.show)) o.show=b.show.slice(0,10).map(q=>({id:String(q&&q.id||""),x:num(q.x,-.6,.6,0),y:num(q.y,0,1,0),size:num(q.size,3,200,20),move:MOVES.includes(q.move)?q.move:"none",front:!!q.front,on:["a","b","c","d"].includes(q.on)?q.on:"",at:["hand","feet","head","back"].includes(q.at)?q.at:"feet"}));
       return o; });
     out.props=readProps(list[0]&&list[0].props); return out;
   }
@@ -2100,6 +2100,8 @@ const EMAKI=(()=>{
     // AI が描いた部品
     const seen={}, cnt={}; (b.show||[]).forEach(q=>{ const n=cnt[q.id]=(cnt[q.id]||0)+1, key=q.id+"#"+n; seen[key]=1; let st=s.pv[key];
       if(!st) st=s.pv[key]={id:q.id,x:q.x,y:q.y,size:q.size,al:0,ph:n*1.7+q.x*9};
+      if(st.on&&!q.on){ const ac=s.act[st.on]; if(ac) st.x=ac.x; st.y=st.at==="head"?.09:st.at==="feet"?0:.05; }
+      st.on=q.on||""; st.at=q.at;
       st.x+=(q.x-st.x)*kp; st.y+=(q.y-st.y)*kp; st.size+=(q.size-st.size)*kp; st.move=q.move; st.front=q.front; st.al+=(1-st.al)*k; });
     for(const key in s.pv) if(!seen[key]){ const st=s.pv[key]; st.al-=st.al*k; if(st.al<.03) delete s.pv[key]; }
     s.cam.z+=((b.zoom||1)-s.cam.z)*ka; s.cam.f+=((b.focus||0)-s.cam.f)*ka;
@@ -2156,21 +2158,26 @@ const EMAKI=(()=>{
 
   /* 関節で動く人物。足もとが (x,y)。+x を顔の向きにして描く */
   const COAT={a:[[44,54,84],LAMP],b:[[132,58,62],[250,246,238]],c:[[58,96,86],[236,214,150]],d:[[116,92,140],[250,246,238]]};
-  function figure(x,y,a,who,t){
+  function figure(x,y,a,who,t,items,W,A){
+    const held=at=>{ for(const [def,st] of items) if(st.at===at) prop(def,0,0,st,W,t,A); };   // 持ち物: 体のその場所に付いて動く
     const [coat,scarf]=COAT[who]||COAT.a, col=rgb(coat), arm=rgb(mix(coat,WHITE,.2)), R=Math.PI/180;
     const walking=Math.abs(a.vx)>.02, run=Math.abs(a.vx)>.2, sw=walking?Math.sin(t*(run?15:9))*(run?3:2.2):0, hop=a.hop>.02?-Math.abs(Math.sin(t*5.5))*9*a.hop:0, cr=a.crouch, hip=-6+cr*3.4;
     ctx.save(); ctx.translate(x,y-a.up+hop); ctx.scale(a.face*a.size,a.size); ctx.rotate(a.lean*.35*R); ctx.lineCap="round"; ctx.lineJoin="round";
     ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
     [[-1.6,-sw],[1.6,sw]].forEach(([ox,q])=>{ ctx.moveTo(ox,hip+1); ctx.lineTo(ox+3.2*cr+q*.45,(hip+1)*.5); ctx.lineTo(ox+q-cr,0); }); ctx.stroke();
+    held("feet");
     ctx.translate(0,hip); ctx.rotate(a.lean*.65*R);
+    ctx.save(); ctx.translate(-4.2,-1); held("back"); ctx.restore();
     const limb=(ang,c2)=>{ const g=(ang+(walking?sw*4:0))*R, ex=Math.sin(g)*7, ey=-8+Math.cos(g)*7; ctx.strokeStyle=c2; ctx.lineWidth=1.8; ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(ex,ey); ctx.stroke(); ctx.fillStyle="rgb(240 214 190)"; ctx.beginPath(); ctx.arc(ex,ey,1,0,6.283); ctx.fill(); };
     limb(a.arm2,col);
     ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-4.4,2); ctx.quadraticCurveTo(-4,-9,0,-10); ctx.quadraticCurveTo(4,-9,4.4,2); ctx.closePath(); ctx.fill();
     ctx.strokeStyle=rgb(scarf); ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(-3,-9.2); ctx.lineTo(3,-9.2); ctx.stroke();
     limb(a.arm1,arm);
+    { const g=(a.arm1+(walking?sw*4:0))*R; ctx.save(); ctx.translate(Math.sin(g)*7,-8+Math.cos(g)*7); held("hand"); ctx.restore(); }
     ctx.translate(0,-10); ctx.rotate(a.head*R);
     ctx.fillStyle="rgb(240 214 190)"; ctx.beginPath(); ctx.arc(0,-2.6,3.1,0,6.283); ctx.fill();
     ctx.fillStyle=col; ctx.beginPath(); ctx.arc(0,-3.8,3.2,3.14,6.283); ctx.fill();
+    ctx.save(); ctx.translate(0,-6.6); held("head"); ctx.restore();
     ctx.restore();
   }
   /* AI が描いた部品。100×100 の箱に描かれた絵を、底の中央を足もとにして置く */
@@ -2314,10 +2321,11 @@ const EMAKI=(()=>{
         const sw=cb.f.walk&&s.go<1?Math.sin(t*9)*2:0, y=gy(c+px)+6;
         person(px,y,[44,54,84],LAMP,sw); if(v.two>.02){ ctx.globalAlpha=v.two; person(px+10,y+3,[132,58,62],[250,246,238],-sw); } ctx.globalAlpha=1; }
       // AI が描いた部品と、関節で動く人物
-      const drawProps=front=>{ for(const key in s.pv){ const st=s.pv[key]; if(!!st.front!==front) continue; const def=s.props.find(q=>q.id===st.id); if(!def) continue;
+      const drawProps=front=>{ for(const key in s.pv){ const st=s.pv[key]; if(st.on||!!st.front!==front) continue; const def=s.props.find(q=>q.id===st.id); if(!def) continue;
           const px=sx0+st.x*W, g0=gy(c+px)+6; prop(def,px,lerp(g0,12,st.y),st,W,t,A); } };
       drawProps(false);
-      ["d","c","b","a"].forEach(w=>{ const st=s.act[w]; if(!st) return; const px=sx0+st.x*W; ctx.globalAlpha=st.al; figure(px,gy(c+px)+6+(w==="b"||w==="d"?2:0),st,w,t); ctx.globalAlpha=1; });
+      ["d","c","b","a"].forEach(w=>{ const st=s.act[w]; if(!st) return; const px=sx0+st.x*W; ctx.globalAlpha=st.al; const items=[]; for(const key in s.pv){ const q=s.pv[key]; if(q.on!==w) continue; const def=s.props.find(d2=>d2.id===q.id); if(def) items.push([def,q]); }
+        figure(px,gy(c+px)+6+(w==="b"||w==="d"?2:0),st,w,t,items,W,A); ctx.globalAlpha=1; });
       drawProps(true);
       // 霧: 地面のあたりを流れる
       if(v.mist>.02){ const pm=pres(s)*v.mist; for(let j=0;j<4;j++){ const mx=((t*(5+j*2)+j*vw*.45+s.seed*500)%(vw*1.8))-vw*.4, my=H*(.6+.055*j), rx=vw*(.42+.06*j);
