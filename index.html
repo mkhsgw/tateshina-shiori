@@ -1415,9 +1415,9 @@ function toDays(rows){
   });
 }
 
-async function call(body){
+async function call(body,ms){
   // 40秒返事がなければあきらめる（クルクルが出たままにならないように）
-  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),40000);
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),ms||40000);
   try{
     const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:API_KEY,action:"state",...(body||{})}),signal:ctl.signal});
     const j=await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j;
@@ -2394,7 +2394,7 @@ const EMAKI=(()=>{
     const fail=()=>{ redoId=""; failId=t.id; fill(); setTimeout(()=>{ failId=""; if(body.classList.contains("em-open")) fill(); },2600); };
     if(!aiOn()) return fail();
     redoId=t.id; fill(); const L=stories(), i=L.findIndex(x=>x.id===t.id); let raw=null;
-    try{ const j=await call({action:"direct",final:true,title:t.title,text:t.text,prev:L.slice(Math.max(0,i-2),i).map(p=>({title:p.title,text:String(p.text).slice(-240)}))}); if(fromAI(j.beats).length) raw=pack(j); }
+    try{ const j=await call({action:"direct",final:true,title:t.title,text:t.text,prev:L.slice(Math.max(0,i-2),i).map(p=>({title:p.title,text:String(p.text).slice(-240)}))},120000); if(fromAI(j.beats).length) raw=pack(j); }
     catch(e){ if(e&&(e.message==="nokey"||e.message==="limit")) aiOff=true; }
     if(!raw) return fail();
     redoId=""; const up={beats:JSON.stringify(raw)}; if(API_URL) write({action:"editStory",id:t.id,...up},()=>change(t.id,up)); else change(t.id,up); }
@@ -2424,7 +2424,7 @@ const EMAKI=(()=>{
     if(API_URL&&SVER<(s.editId?13:10)){ say("保存には、Google 側のスクリプトの更新が必要です"); return; }
     stopAI(); s.req++; posting=true; lock(true);
     let raw=s.raw&&s.ai&&s.ai.text===s.text?s.raw:null;
-    if(aiOn()){ try{ const j=await call(ask2(s,true)); if(fromAI(j.beats).length) raw=pack(j); }catch(e){} }   // 投稿のときは、全体を通して読み直した決定版にする
+    if(aiOn()){ try{ const j=await call(ask2(s,true),120000); if(fromAI(j.beats).length) raw=pack(j); }catch(e){} }   // 投稿のときは、全体を通して読み直した決定版にする
     const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:s.title.trim()||"無題",text:s.text.trim(),by:getMe()||"",at:"",beats:raw?JSON.stringify(raw):""};
     draft=null; posting=false; lock(false); compose(false);
     if(s.editId){ const up={title:t.title,text:t.text,beats:t.beats}; if(API_URL) write({action:"editStory",id:s.editId,...up},()=>change(s.editId,up)); else change(s.editId,up); return; }
