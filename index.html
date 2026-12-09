@@ -570,6 +570,7 @@ body:not(.em-compose) #emLine{display:none}
 .em-cols span{opacity:.3;transition:opacity .7s,text-shadow .7s}
 .em-cols span[data-gap]{margin-inline-end:.7em}
 .em-cols i{display:block;block-size:.8em}
+.em-cols b{font-weight:inherit;-webkit-text-combine:horizontal;text-combine-upright:all;letter-spacing:0}
 .em-cols span[data-ttl]{font-weight:600;letter-spacing:.2em}
 .em-cols span[data-ttl]+i{block-size:1.3em}
 .em-cols span.done{opacity:.55}
@@ -2006,7 +2007,7 @@ function tapBingo(c){
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
 /* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
-const BUILD="1796854755";
+const BUILD="1796854892";
 if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
   if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
@@ -2415,9 +2416,13 @@ const EMAKI=(()=>{
   /* 文章が短くて列が余るときは、真ん中に寄せる */
   function nvFit(){ const cols=$("#emCols"); cols.style.paddingRight=""; let lo=1e9, hi=-1e9; for(const q of cols.children) for(const r of q.getClientRects()){ lo=Math.min(lo,r.left); hi=Math.max(hi,r.right); }
     const free=cols.clientWidth-24-(hi-lo); if(hi>lo&&free>8) cols.style.paddingRight=(12+free/2)+"px"; }
+  /* 縦書きで半角の数字や記号が横に寝ないようにする: 1 文字は全角に、2 桁の数字は横に並べて 1 文字ぶんに収める（縦中横） */
+  const wide=c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0);
+  function upright(p,line){ String(line).split(/(\d+)/).forEach((t,n)=>{ if(!t) return;
+      if(n%2) p.append(t.length===2?el("b",{textContent:t}):t.replace(/\d/g,wide)); else p.append(t.replace(/[!?%&+=]/g,wide).replace(/[A-Za-z]+/g,w=>w.length===1?wide(w):w)); }); }
   function novel(){ const s=scenes[cur], cols=$("#emCols"), k=cur+":"+s.rev+":"+s.beats.map(b=>b.line).join("\n");
     if(k!==nvKey){ nvKey=k; nvMap=[]; cols.textContent=""; let last=null, p=null, pos=0; const full=String(s.text||"");
-      s.beats.forEach((b,i)=>{ if(b.line&&b.line!==last){ p=el("span",{textContent:b.line}); p._i=i; cols.append(p); last=b.line;
+      s.beats.forEach((b,i)=>{ if(b.line&&b.line!==last){ p=el("span"); upright(p,b.line); p._i=i; cols.append(p); last=b.line;
           // 元の文章でこの行のあとが改行なら、列を改める。空行（段落の切れ目）なら、さらに少し間をあける
           const at=full.indexOf(b.line,pos), m=at<0?null:/^[ \t\u3000]*(\r?\n)([ \t\u3000]*\r?\n)?/.exec(full.slice(pos=at+b.line.length));
           if(b.line===String(s.title||"").trim()&&p===cols.firstChild){ p.dataset.ttl=1; cols.append(el("i")); }   // 先頭の行が題なら、本文とのあいだをあける
