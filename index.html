@@ -585,6 +585,7 @@ html.em-on footer{display:none}
 .em-act{border:0;background:none;color:var(--muted);font:400 12.5px/1.4 var(--body);letter-spacing:.1em;padding:10px 12px;min-height:40px}
 .em-act:first-child{color:var(--ink)}
 .em-act.wait{animation:emWait 1.4s ease-in-out infinite}
+.em-act:disabled:not(.wait){opacity:.35}
 .em-composer{position:fixed;z-index:1700;inset:calc(var(--emy) + var(--emh)*var(--emtop)/100) 0 auto 0;height:calc(var(--emh)*(100 - var(--emtop))/100);background:var(--bg);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:10px var(--pad) calc(12px + env(safe-area-inset-bottom,0px));translate:0 104%;visibility:hidden;transition:translate .55s var(--ease),visibility 0s .55s}
 .em-compose .em-composer{translate:0 0;visibility:visible;transition:translate .55s var(--ease)}
 .em-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;max-width:560px;width:100%;margin:0 auto}
@@ -1992,7 +1993,7 @@ function tapBingo(c){
    旅先の場面をふたりで小説に書くと、その内容で上の絵が動く。
    書いているあいだは言葉から動かし、数秒ごとに AI にも読ませる。投稿すると AI が全体を読み直して仕上げる。 */
 /* 開いたとき、新しい版が公開されていたら読み直す（端末に古いページが残っていると、新しい絵の機能が効かないため） */
-const BUILD="1796844654";
+const BUILD="1796844857";
 if(/^https?:/.test(location.protocol)) fetch(location.pathname,{cache:"no-store"}).then(r=>r.text()).then(h=>{ const m=/const BUILD="(\d+)"/.exec(h);
   if(m&&+m[1]>+BUILD&&sessionStorage.getItem("built")!==m[1]){ sessionStorage.setItem("built",m[1]); location.reload(); } }).catch(()=>{});
 const EMAKI=(()=>{
@@ -2395,6 +2396,7 @@ const EMAKI=(()=>{
         const ed=el("button",{type:"button",className:"em-act",textContent:"編集"});
         ed.addEventListener("click",()=>{ if(old){ ed.textContent="スクリプトの更新が必要です"; return; } edit(t); });
         const re=el("button",{type:"button",className:"em-act"+(drawing(t.id)?" wait":""),textContent:drawing(t.id)?"描いています "+(prog[t.id]||(/^[1-9]/.test(jobOf(t.id))?jobOf(t.id).replace("/"," / "):"")):failWhy[t.id]?"描けませんでした（"+failWhy[t.id]+"）":/^x/.test(jobOf(t.id))?"描けませんでした（"+WHY(jobOf(t.id).slice(2))+"）":"描きなおす"});
+        re.disabled=ed.disabled=drawing(t.id);   // 描いているあいだは、もう一度頼んだり書き換えたりできないようにする
         re.addEventListener("click",()=>{ if(old){ re.textContent="スクリプトの更新が必要です"; return; } redo(t.id); });
         const del=el("button",{type:"button",className:"em-act",textContent:armId===t.id?"もう一度押すと消えます":"消す"});
         del.addEventListener("click",()=>{ if(API_URL&&SVER<10){ del.textContent="スクリプトの更新が必要です"; return; }
